@@ -26,6 +26,7 @@ class BatteryTrackingService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var monitor: Aut212BluetoothMonitor
     private lateinit var tracker: BatteryAutonomyTracker
+    private var monitoringStarted = false
 
     override fun onCreate() {
         super.onCreate()
@@ -52,12 +53,15 @@ class BatteryTrackingService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        monitor.start()
-        serviceScope.launch {
-            monitor.status.collect { status ->
-                val percent = status.batteryPercent ?: return@collect
-                val timestamp = status.batteryUpdatedAtMillis ?: return@collect
-                tracker.record(percent, timestamp)
+        if (!monitoringStarted) {
+            monitoringStarted = true
+            monitor.start()
+            serviceScope.launch {
+                monitor.status.collect { status ->
+                    val percent = status.batteryPercent ?: return@collect
+                    val timestamp = status.batteryUpdatedAtMillis ?: return@collect
+                    tracker.record(percent, timestamp)
+                }
             }
         }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, true).apply()
