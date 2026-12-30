@@ -40,9 +40,17 @@ Only `BLUETOOTH_CONNECT` is requested at runtime on Android 12+. The app does no
 
 ## Documentation
 
+Start with the [documentation index](docs/README.md) for the complete investigation history, design rationale, capture procedure, architecture and test plan.
+
+- [Research log](docs/RESEARCH-LOG.md)
+- [Premium product experience](docs/PRODUCT-EXPERIENCE.md)
+- [Sony Sound Connect reference](docs/REFERENCE-APP.md)
 - [Hardware findings](docs/HARDWARE.md)
 - [Bluetooth protocol](docs/BLUETOOTH-PROTOCOL.md)
 - [Battery implementation](docs/BATTERY-IMPLEMENTATION.md)
 - [GATT findings](docs/GATT-MAP.md)
 - [Android API references](docs/API-REFERENCES.md)
 - [Implementation plan](docs/IMPLEMENTATION-PLAN.md)
+- [Reverse-engineering method](docs/REVERSE-ENGINEERING.md)
+- [Capture procedure](docs/CAPTURE-PROCEDURE.md)
+- [Known limitations](docs/KNOWN-LIMITATIONS.md)
