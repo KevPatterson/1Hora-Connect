@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onehora.connect.bluetooth.Aut212BluetoothMonitor
 import com.onehora.connect.bluetooth.Aut212Status
+import com.onehora.connect.battery.BatteryAutonomyTracker
+import com.onehora.connect.battery.AutonomyEstimate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -127,7 +130,15 @@ private fun OneHoraApp() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val monitor = remember { Aut212BluetoothMonitor(context.applicationContext) }
+    val tracker = remember { BatteryAutonomyTracker(context.applicationContext) }
     val status by monitor.status.collectAsStateWithLifecycle()
+    var autonomyEstimate by remember { mutableStateOf(tracker.estimate(System.currentTimeMillis())) }
+    LaunchedEffect(status.batteryUpdatedAtMillis, status.batteryPercent) {
+        val percent = status.batteryPercent
+        val timestamp = status.batteryUpdatedAtMillis
+        if (percent != null && timestamp != null) tracker.record(percent, timestamp)
+        autonomyEstimate = tracker.estimate(System.currentTimeMillis())
+    }
     var hasPermission by remember { mutableStateOf(hasBluetoothConnectPermission(context)) }
     var section by remember { mutableStateOf(AppSection.DEVICE) }
 
@@ -207,6 +218,7 @@ private fun OneHoraApp() {
                     when (section) {
                         AppSection.DEVICE -> DeviceScreen(
                             status = status,
+                            autonomyEstimate = autonomyEstimate,
                             hasPermission = hasPermission,
                             onRequestPermission = {
                                 permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
@@ -363,6 +375,7 @@ private fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit) {
 @Composable
 private fun DeviceScreen(
     status: Aut212Status,
+    autonomyEstimate: AutonomyEstimate,
     hasPermission: Boolean,
     onRequestPermission: () -> Unit
 ) {
@@ -387,6 +400,7 @@ private fun DeviceScreen(
 
         DeviceHero(status = status)
         BatteryCard(status = status)
+        AutonomyCard(estimate = autonomyEstimate, isConnected = status.isConnected)
 
         if (!hasPermission) {
             CardSurface {
@@ -549,6 +563,70 @@ private fun EarbudsArtwork(modifier: Modifier = Modifier) {
 
         bud(size.width * 0.40f, centerY, -24f, 0.92f)
         bud(size.width * 0.62f, centerY - 6f * scale, 22f, 1.02f)
+    }
+}
+
+@Composable
+private fun AutonomyCard(estimate: AutonomyEstimate, isConnected: Boolean) {
+    CardSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SectionEyebrow("AUTONOMÍA INTELIGENTE")
+                    Text("Conoce cuánto te queda.", color = White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                }
+                StatusPill(
+                    if (estimate.remainingMinutes != null) "ESTIMACIÓN" else "APRENDIENDO",
+                    if (estimate.remainingMinutes != null) Green else Amber
+                )
+            }
+            if (estimate.remainingMinutes != null) {
+                val hours = estimate.remainingMinutes / 60
+                val minutes = estimate.remainingMinutes % 60
+                Text(
+                    if (hours > 0) "${hours} h ${minutes} min" else "${minutes} min",
+                    color = Cyan,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.8).sp
+                )
+                Text(
+                    "Autonomía restante estimada · consumo observado %.1f puntos por hora".format(Locale.getDefault(), estimate.drainPercentPerHour ?: 0.0),
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+                Text(
+                    "Confianza: ${estimate.confidence.name.lowercase().replaceFirstChar { it.uppercase() }} · ${estimate.sampleCount} lecturas",
+                    color = Muted.copy(alpha = 0.85f),
+                    fontSize = 10.sp
+                )
+            } else {
+                Text(
+                    if (isConnected) "Estamos recopilando lecturas reales de batería. La estimación aparecerá cuando haya una caída medible durante suficiente tiempo."
+                    else "Conecta los AUT212 y utiliza el dispositivo con 1Hora Connect abierta para empezar a construir tu historial.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp
+                )
+                Text(
+                    "${estimate.sampleCount} lecturas guardadas en este teléfono",
+                    color = Muted.copy(alpha = 0.82f),
+                    fontSize = 10.sp
+                )
+            }
+            Hairline()
+            Text(
+                "El cálculo usa cambios reales del indicador HFP. No es una cifra del fabricante y puede variar con volumen, códec, llamadas y condiciones de uso.",
+                color = Muted,
+                fontSize = 10.sp,
+                lineHeight = 15.sp
+            )
+        }
     }
 }
 
