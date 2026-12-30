@@ -153,9 +153,10 @@ class Aut212BluetoothMonitor(context: Context) {
                 BluetoothProfile.HEADSET
             )
             if (!requested) {
-                mutableStatus.update {
-                    it.copy(message = "Android no permitió abrir el perfil Bluetooth HFP.")
-                }
+                stop()
+                mutableStatus.value = Aut212Status(
+                    message = "Android no permitió abrir el perfil Bluetooth HFP."
+                )
             }
         } catch (error: SecurityException) {
             unregisterReceivers()
@@ -182,6 +183,9 @@ class Aut212BluetoothMonitor(context: Context) {
         }
         headsetProxy = null
         connectedAddress = null
+        mutableStatus.value = Aut212Status(
+            message = "Monitorización pausada. Se solicitará una lectura nueva al reanudar."
+        )
     }
 
     private fun registerReceivers() {
