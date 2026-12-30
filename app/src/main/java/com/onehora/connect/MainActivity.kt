@@ -401,6 +401,7 @@ private fun DeviceScreen(
         DeviceHero(status = status)
         BatteryCard(status = status)
         AutonomyCard(estimate = autonomyEstimate, isConnected = status.isConnected)
+        BatteryWearCard()
 
         if (!hasPermission) {
             CardSurface {
@@ -627,6 +628,40 @@ private fun AutonomyCard(estimate: AutonomyEstimate, isConnected: Boolean) {
                 lineHeight = 15.sp
             )
         }
+    }
+}
+
+@Composable
+private fun BatteryWearCard() {
+    CardSurface {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                SectionEyebrow("DURACIÓN A LARGO PLAZO")
+                Text("Tendencia de batería", color = White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(
+                    "Estamos construyendo tu referencia personal. Para detectar pérdida de autonomía hacen falta varias sesiones completas y comparables.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+            }
+            Spacer(Modifier.size(10.dp))
+            StatusPill("SIN DATOS", Amber)
+        }
+        Hairline()
+        Text(
+            "No mostramos un porcentaje de salud inventado: el AUT212 no expone capacidad interna ni ciclos de carga en el protocolo identificado.",
+            color = Muted.copy(alpha = 0.88f),
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
