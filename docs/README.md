@@ -16,6 +16,9 @@ Esta documentación recoge el trabajo de investigación, las evidencias obtenida
 10. [Plan de pruebas](TESTING.md) — matriz para repetir las pruebas y aceptar funciones.
 11. [Mapa GATT](GATT-MAP.md) — servicios BLE no identificados y límites de las capturas.
 12. [Referencias Android](API-REFERENCES.md) — documentación pública y código AOSP utilizado.
+13. [Referencia Sony Sound Connect](REFERENCE-APP.md) — estándar mínimo de experiencia.
+14. [Procedimiento de captura](CAPTURE-PROCEDURE.md) — bugreport y HCI en Windows.
+15. [Limitaciones conocidas](KNOWN-LIMITATIONS.md) — conclusiones que aún no deben afirmarse.
 
 ## Estado general
 
