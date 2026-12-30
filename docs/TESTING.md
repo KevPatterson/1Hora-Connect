@@ -32,7 +32,7 @@ Requisitos:
 
 Script Windows:
 ```powershell
-.scriptsuild-debug.ps1
+.\scripts\build-debug.ps1
 ```
 
 Salida esperada:
