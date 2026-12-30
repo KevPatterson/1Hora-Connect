@@ -1,0 +1,38 @@
+# Battery module implementation
+
+## Design
+
+The module uses Android's public Bluetooth HFP broadcast rather than reading HCI snoop logs at runtime.
+
+1. Request `BLUETOOTH_CONNECT` on Android 12+.
+2. Open the public `BluetoothHeadset` profile proxy to inspect already-connected headset devices.
+3. Register a protected dynamic receiver for headset connection-state changes.
+4. Register another protected dynamic receiver for `ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`, filtered to Apple's company-id category (76).
+5. Accept only the AUT212 device name, `+IPHONEACCEV`, and SET command type.
+6. Parse indicator type 1 and convert raw value 0..9 to 10..100 percent using AOSP's mapping.
+
+## Privacy and security
+
+- The app does not scan nearby devices and does not request location.
+- The app does not store or display Bluetooth MAC addresses.
+- Dynamic receivers are exported because Bluetooth broadcasts may originate from the separate privileged Bluetooth app UID; registration also requires the sender to hold `BLUETOOTH_CONNECT`.
+- The app validates the command, category, device name and payload shape. A device name is not cryptographic authentication.
+- Do not accept battery events from unknown devices in future multi-device UI without a user-approved selection flow.
+
+## Lifecycle
+
+The first implementation monitors only while the app screen is active. Android may stop or defer background work; a future always-on feature would need a carefully justified foreground-service design and notification.
+
+If the app starts after the earbuds have connected and Android has already received the initial battery event, the UI may remain at "waiting for HFP battery event" until another event arrives. The monitor must not call hidden `BluetoothDevice.getBatteryLevel()`; AOSP marks that method `@SystemApi/@hide`.
+
+## Device-side validation required
+
+On the Samsung Galaxy S24 FE / One UI:
+1. Pair and connect the AUT212 through Android Settings.
+2. Open 1Hora Connect and grant Nearby devices / Bluetooth permission.
+3. Disconnect and reconnect the AUT212 while the app is open, or power-cycle the earbuds.
+4. Confirm the UI shows the connected state and then a battery percentage.
+5. Compare the displayed percentage with Samsung Settings.
+6. Repeat with only the left earbud and only the right earbud.
+
+A successful HCI capture does not prove that a third-party app receives this broadcast. Runtime validation on Samsung firmware is still required before claiming the feature works on that device.
