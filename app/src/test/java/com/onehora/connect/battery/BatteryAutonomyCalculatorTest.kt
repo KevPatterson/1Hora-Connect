@@ -39,6 +39,20 @@ class BatteryAutonomyCalculatorTest {
         assertNull(result.remainingMinutes)
     }
 
+    @Test fun doesNotEstimateAcrossAChargingTransition() {
+        val result = BatteryAutonomyCalculator.estimate(
+            listOf(
+                BatterySample(0L, 40),
+                BatterySample(hour, 30),
+                BatterySample(2 * hour, 90),
+                BatterySample(3 * hour, 80)
+            ),
+            3 * hour
+        )
+        assertEquals(480, result.remainingMinutes)
+        assertEquals(10.0, result.drainPercentPerHour!!, 0.001)
+    }
+
     @Test fun calculatesRelativeEnduranceTrendOnlyAfterThreeCompletedSessions() {
         val result = BatteryAutonomyCalculator.enduranceTrend(listOf(300, 290, 240, 230, 220, 210))
         assertEquals(295, result.baselineMinutes)
