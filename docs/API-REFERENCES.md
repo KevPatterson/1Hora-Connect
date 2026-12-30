@@ -1,0 +1,16 @@
+# Android API and protocol references
+
+- Android `BluetoothHeadset` API: https://developer.android.com/reference/android/bluetooth/BluetoothHeadset
+  - `ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`
+  - `EXTRA_VENDOR_SPECIFIC_HEADSET_EVENT_CMD`
+  - `EXTRA_VENDOR_SPECIFIC_HEADSET_EVENT_CMD_TYPE`
+  - `EXTRA_VENDOR_SPECIFIC_HEADSET_EVENT_ARGS`
+  - `VENDOR_SPECIFIC_HEADSET_EVENT_COMPANY_ID_CATEGORY`
+- AOSP `BluetoothHeadset.java`: https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothHeadset.java
+  - The event action and extras are public API; the `+IPHONEACCEV` symbolic constant is marked hidden.
+- AOSP `RemoteDevices.java`: https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
+  - Parses `+IPHONEACCEV` and converts the indicator using `(indicatorValue + 1) * 10`.
+- Android Bluetooth runtime permissions: https://developer.android.com/develop/connectivity/bluetooth/bt-permissions
+- Bluetooth Assigned Numbers: https://www.bluetooth.com/specifications/assigned-numbers/
+
+The implementation deliberately avoids hidden APIs such as `BluetoothDevice.getBatteryLevel()`, which AOSP marks `@SystemApi/@hide`.
