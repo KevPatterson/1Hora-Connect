@@ -81,7 +81,7 @@ object BatteryAutonomyCalculator {
      * not electrochemical state-of-health (SOH). Sessions must be comparable in use conditions.
      */
     fun enduranceTrend(completedRuntimeMinutes: List<Int>): EnduranceTrend {
-        val valid = completedRuntimeMinutes.filter { it > 0 }.sorted()
+        val valid = completedRuntimeMinutes.filter { it > 0 }
         if (valid.size < 3) return EnduranceTrend(null, null, null, valid.size, Confidence.INSUFFICIENT)
 
         val baseline = valid.takeLast(max(1, valid.size / 3)).average().toInt()
