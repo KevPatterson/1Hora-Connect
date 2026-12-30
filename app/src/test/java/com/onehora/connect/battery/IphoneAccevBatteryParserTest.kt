@@ -16,7 +16,16 @@ class IphoneAccevBatteryParserTest {
     fun followsAospTenPercentSteps() {
         assertEquals(10, IphoneAccevBatteryParser.parse(arrayOf(1, 1, 0))?.percent)
         assertEquals(50, IphoneAccevBatteryParser.parse(arrayOf(1, 1, 4))?.percent)
+        assertEquals(90, IphoneAccevBatteryParser.parse(arrayOf(1, 1, 8))?.percent)
         assertEquals(100, IphoneAccevBatteryParser.parse(arrayOf(1, 1, 9))?.percent)
+    }
+
+
+    @Test
+    fun parsesObservedAut212RightEarbudNinetyPercentPayload() {
+        val reading = IphoneAccevBatteryParser.parse(arrayOf(1, 1, 8))
+        assertEquals(8, reading?.indicatorValue)
+        assertEquals(90, reading?.percent)
     }
 
     @Test
