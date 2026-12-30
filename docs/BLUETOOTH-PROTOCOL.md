@@ -26,7 +26,7 @@ Interpretation:
 
 1. `1`: number of indicator key/value pairs.
 2. `1`: Apple accessory battery indicator type.
-3. `9`: raw battery indicator value.
+3. `8` or `9`: raw battery indicator value (`8` was captured at 90% on the right-only test; `9` was captured at 100% in earlier tests).
 
 AOSP's parser accepts raw values from 0 through 9 and converts them using:
 
