@@ -21,6 +21,10 @@ The second capture's BTSnoop ACL direction flag is 1 (controller-to-host), and A
 
 The HFP payload does not include a left/right label. The UI should represent the one AUT212 endpoint currently connected, and should not synthesize simultaneous left/right values.
 
+## Autonomy and endurance analytics
+
+See [BATTERY-AUTONOMY.md](BATTERY-AUTONOMY.md) for the new local sample tracker and evidence-based remaining-runtime estimate. The first implementation stores HFP percentage/timestamp samples locally and refuses to estimate until it observes a measurable drop over at least 15 minutes. The current monitor only runs while the app activity is active, so it does not claim continuous or complete-session autonomy. Battery wear is not directly measurable from the observed HFP protocol; a future endurance trend requires comparable complete sessions and must not be labelled electrochemical SOH.
+
 ## Privacy and security
 
 - The app does not scan nearby devices and does not request location.
