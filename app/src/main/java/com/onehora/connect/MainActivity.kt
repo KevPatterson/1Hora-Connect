@@ -2,6 +2,7 @@ package com.onehora.connect
 
 import android.Manifest
 import android.content.ClipData
+import android.content.Intent
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -80,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onehora.connect.bluetooth.Aut212BluetoothMonitor
 import com.onehora.connect.bluetooth.Aut212Status
 import com.onehora.connect.battery.BatteryAutonomyTracker
+import com.onehora.connect.battery.BatteryTrackingService
 import com.onehora.connect.battery.AutonomyEstimate
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -141,6 +143,9 @@ private fun OneHoraApp() {
     }
     var hasPermission by remember { mutableStateOf(hasBluetoothConnectPermission(context)) }
     var section by remember { mutableStateOf(AppSection.DEVICE) }
+    var backgroundTracking by remember {
+        mutableStateOf(context.getSharedPreferences(BatteryTrackingService.PREFS, Context.MODE_PRIVATE).getBoolean(BatteryTrackingService.KEY_ENABLED, false))
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -219,6 +224,18 @@ private fun OneHoraApp() {
                         AppSection.DEVICE -> DeviceScreen(
                             status = status,
                             autonomyEstimate = autonomyEstimate,
+                            backgroundTracking = backgroundTracking,
+                            onToggleBackgroundTracking = {
+                                if (!hasPermission) {
+                                    permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                                } else if (backgroundTracking) {
+                                    context.startService(Intent(context, BatteryTrackingService::class.java).setAction(BatteryTrackingService.ACTION_STOP))
+                                    backgroundTracking = false
+                                } else {
+                                    ContextCompat.startForegroundService(context, Intent(context, BatteryTrackingService::class.java))
+                                    backgroundTracking = true
+                                }
+                            },
                             hasPermission = hasPermission,
                             onRequestPermission = {
                                 permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
@@ -376,6 +393,8 @@ private fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit) {
 private fun DeviceScreen(
     status: Aut212Status,
     autonomyEstimate: AutonomyEstimate,
+    backgroundTracking: Boolean,
+    onToggleBackgroundTracking: () -> Unit,
     hasPermission: Boolean,
     onRequestPermission: () -> Unit
 ) {
@@ -402,6 +421,7 @@ private fun DeviceScreen(
         BatteryCard(status = status)
         AutonomyCard(estimate = autonomyEstimate, isConnected = status.isConnected)
         BatteryWearCard()
+        BackgroundTrackingCard(isEnabled = backgroundTracking, onToggle = onToggleBackgroundTracking)
 
         if (!hasPermission) {
             CardSurface {
@@ -628,6 +648,43 @@ private fun AutonomyCard(estimate: AutonomyEstimate, isConnected: Boolean) {
                 lineHeight = 15.sp
             )
         }
+    }
+}
+
+@Composable
+private fun BackgroundTrackingCard(isEnabled: Boolean, onToggle: () -> Unit) {
+    CardSurface {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                SectionEyebrow("SEGUIMIENTO CONTINUO")
+                Text("Registrar batería en segundo plano", color = White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(
+                    "Mantiene un servicio Android activo y una notificación visible para registrar lecturas HFP aunque cambies de aplicación. Puede aumentar el consumo del teléfono.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+            }
+            Spacer(Modifier.size(10.dp))
+            StatusPill(if (isEnabled) "ACTIVO" else "PAUSADO", if (isEnabled) Green else Muted)
+        }
+        PrimaryButton(
+            if (isEnabled) "Detener seguimiento" else "Activar seguimiento",
+            onToggle
+        )
+        Text(
+            "Puedes detenerlo cuando quieras. El seguimiento requiere que Bluetooth permanezca activo y que Android permita el perfil HFP.",
+            color = Muted.copy(alpha = 0.86f),
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
