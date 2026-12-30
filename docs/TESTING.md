@@ -81,8 +81,13 @@ Archivo: `app/src/test/java/com/onehora/connect/battery/BatteryAutonomyCalculato
 - 90 % → 70 % en una hora produce una tasa de 20 puntos/h y 210 minutos restantes.
 - No calcula con una sola lectura, sin caída o una ventana inferior a 15 minutos.
 - La tendencia de autonomía conservada requiere al menos tres sesiones completas; no equivale a SOH químico.
-- En el teléfono, mantener la app en primer plano y permitir que se registren varios cambios reales de batería. Verificar que la tarjeta permanece en «Aprendiendo» hasta que haya una caída medible.
-- Cerrar la app interrumpe la monitorización en esta fase; no evaluar como sesión continua una ventana con la app detenida.
+- En el teléfono, permitir que se registren varios cambios reales de batería. Verificar que la tarjeta permanece en «Aprendiendo» hasta que haya una caída medible.
+- Activar «Registrar batería en segundo plano» y comprobar la notificación persistente de Android.
+- Cambiar a otra aplicación durante al menos 30 minutos con los AUT212 conectados y en uso; volver y comprobar si se guardaron lecturas HFP.
+- Detener el seguimiento desde la tarjeta y verificar que desaparece la notificación.
+- Repetir con Bluetooth apagado y auriculares desconectados: no debe inventar porcentajes ni autonomía.
+- Probar el comportamiento con el ahorro de batería de One UI activado y documentar pausas/restricciones.
+- El foreground service no garantiza que One UI entregue el broadcast HFP en segundo plano; la aceptación requiere prueba real en el Galaxy S24 FE.
 
 ## 5. Validación de UI
 
