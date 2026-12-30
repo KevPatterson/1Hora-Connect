@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -595,11 +593,15 @@ private fun BatteryRing(percent: Int?) {
     Box(modifier = Modifier.size(126.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 9.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(
                 color = Color(0xFF293952),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
                 style = Stroke(stroke, cap = StrokeCap.Round)
             )
             percent?.let {
@@ -608,6 +610,8 @@ private fun BatteryRing(percent: Int?) {
                     startAngle = -90f,
                     sweepAngle = 360f * (it.coerceIn(0, 100) / 100f),
                     useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
                     style = Stroke(stroke, cap = StrokeCap.Round)
                 )
             }
