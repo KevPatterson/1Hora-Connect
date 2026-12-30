@@ -16,7 +16,7 @@ Cobertura prevista/implementada:
 
 Ejecutar:
 ```powershell
-.gradlew.bat testDebugUnitTest
+gradle testDebugUnitTest
 ```
 Si no se incluye el wrapper completo, se puede ejecutar con Gradle 8.9 instalado:
 ```powershell
