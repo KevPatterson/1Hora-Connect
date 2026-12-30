@@ -42,7 +42,7 @@ Observaciones recogidas durante las pruebas:
 - El estuche cuenta con una pantalla que muestra información de carga.
 - El usuario comprobó en los ajustes Bluetooth de Samsung que, cuando conecta solo un auricular, el porcentaje mostrado corresponde al auricular conectado.
 
-El manual del producto fue utilizado como referencia para la operación táctil. Las acciones descritas en el material consultado incluyen controles de reproducción, cambio de pista y asistente/llamada mediante secuencias de toques o pulsación prolongada. La lectura exacta de algunas descripciones del manual estuvo condicionada por la calidad del documento/OCR; por eso las acciones físicas deben mantenerse como hipótesis hasta validarlas por separado.
+El manual del producto fue utilizado como referencia para la operación táctil. Las acciones descritas en el material consultado incluyen controles de reproducción, cambio de pista y asistente/llamada mediante secuencias de toques o pulsación prolongada. La lectura exacta de algunas descripciones del manual estuvo condicionada por la calidad del documento; por eso las acciones físicas deben mantenerse como hipótesis hasta validarlas por separado. El resumen de controles consultado fue: toque simple para reproducir/pausar o contestar, doble toque para siguiente/cortar llamada, triple toque para anterior y pulsación prolongada para rechazar llamada/activar asistente. La correspondencia exacta puede variar según contexto de llamada y reproducción, y no se debe asumir que cada acción esté reasignable desde la app.
 
 ## 4. Primer intento: búsqueda BLE
 
