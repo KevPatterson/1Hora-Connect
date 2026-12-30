@@ -33,6 +33,21 @@ En los registros HCI aparece el Company Identifier remoto `0x0642`, asignado a B
 
 La investigación previa de la familia AB5716D identificó capacidades de silicio como Bluetooth BR/EDR/BLE, procesador RISC-V, DSP, EQ y memoria flash. Esas capacidades no son evidencia de que los AUT212 tengan todas esas funciones habilitadas, ni de que exista un protocolo público para controlarlas.
 
+## 2.1. Fuentes de hardware revisadas
+
+La documentación oficial de cumplimiento publicada por 1HORA identifica el modelo AUT212, fabricante Jinxuan Electronics (Hong Kong) Co., Ltd., FCC ID `2A9HV-AUT212` y módulo AB5716D:
+- https://1hora.com/es/pages/aut212-pagina-de-cumplimiento-resolucion-737-subtel
+
+La página de Bluetrum para AB5716D describe capacidades del módulo y la familia, incluyendo conectividad BR/EDR/BLE y procesamiento DSP/EQ:
+- https://service.bluetrum.com/product/showproduct.php?id=701
+
+Estas capacidades pertenecen al módulo. No demuestran que el firmware específico AUT212 habilite todas las características ni que exista una API externa para controlarlas.
+
+La lista oficial Bluetooth SIG permite consultar los Company Identifiers:
+- https://www.bluetooth.com/specifications/assigned-numbers/
+
+En las capturas, `0x0642` identifica a Bluetrum. El identificador de Apple `0x004C` (decimal 76) corresponde a la extensión HFP `+IPHONEACCEV`. Son identificadores con funciones distintas y no deben confundirse.
+
 ## 3. Comportamiento físico y manual
 
 Observaciones recogidas durante las pruebas:
