@@ -11,6 +11,16 @@ The module uses Android's public Bluetooth HFP broadcast rather than reading HCI
 5. Accept only the AUT212 device name, `+IPHONEACCEV`, and SET command type.
 6. Parse indicator type 1 and convert raw value 0..9 to 10..100 percent using AOSP's mapping.
 
+## Evidence now available from the AUT212
+
+The parser mapping has been cross-checked against two raw accessory reports:
+- `AT+IPHONEACCEV=1,1,9` → AOSP displays 100%.
+- `AT+IPHONEACCEV=1,1,8` → AOSP displays 90%; the user observed 90% for the right earbud alone in Samsung Bluetooth Settings during that capture.
+
+The second capture's BTSnoop ACL direction flag is 1 (controller-to-host), and Apple's accessory specification identifies the headset as the initiator of `+IPHONEACCEV`. The message is therefore sent by the earbud to the phone.
+
+The HFP payload does not include a left/right label. The UI should represent the one AUT212 endpoint currently connected, and should not synthesize simultaneous left/right values.
+
 ## Privacy and security
 
 - The app does not scan nearby devices and does not request location.
