@@ -16,6 +16,12 @@
 - AVRCP pass-through commands observed: Play `0x44`, Pause `0x46`, Forward `0x4B`, Backward `0x4C`.
 - The user observed automatic connection from the charging case to the Samsung phone.
 
+## Fuentes primarias del hardware
+
+- [Página oficial de cumplimiento AUT212 de 1HORA](https://1hora.com/es/pages/aut212-pagina-de-cumplimiento-resolucion-737-subtel): identifica el producto AUT212, fabricante Jinxuan Electronics (Hong Kong) Co., Ltd., FCC ID `2A9HV-AUT212` y módulo AB5716D.
+- [Página oficial de Bluetrum AB5716D](https://service.bluetrum.com/product/showproduct.php?id=701): describe capacidades de la familia de módulos, incluyendo BR/EDR/BLE y funciones DSP/EQ. Esta ficha sirve para conocer el potencial del módulo, no para afirmar que el firmware AUT212 expone todas esas funciones.
+- [Bluetooth SIG — Assigned Numbers](https://www.bluetooth.com/specifications/assigned-numbers/): referencia para interpretar el Company Identifier HCI `0x0642` (Bluetrum) y el identificador de Apple `0x004C` usado por la extensión HFP `+IPHONEACCEV`.
+
 ## Important limits
 
 - The two single-earbud sessions reported the same logical Bluetooth identity. The HFP battery event contains no left/right label. The app therefore displays the battery for the connected AUT212 endpoint; it does not pretend to expose two independent values at once.
