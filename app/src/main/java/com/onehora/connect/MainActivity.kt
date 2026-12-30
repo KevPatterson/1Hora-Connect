@@ -375,7 +375,7 @@ private fun DeviceScreen(
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("MI DISPOSITIVO", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
             Text(
-                "Tu sonido.\\nBajo control.",
+                "Tu sonido.\nBajo control.",
                 color = White,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -672,7 +672,7 @@ private fun SoundScreen() {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionEyebrow("EXPERIENCIA DE AUDIO")
             Text(
-                "El sonido,\\na tu manera.",
+                "El sonido,\na tu manera.",
                 color = White,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -781,7 +781,7 @@ private fun SystemScreen(status: Aut212Status, onCopyDiagnostics: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionEyebrow("SISTEMA")
             Text(
-                "Todo en\\norden.",
+                "Todo en\norden.",
                 color = White,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
