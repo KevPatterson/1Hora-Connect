@@ -122,7 +122,9 @@ Se observaron comandos Pass Through:
 - `0x4B`: FORWARD / siguiente.
 - `0x4C`: BACKWARD / anterior.
 
-En la primera captura se contabilizaron distintos eventos de reproducción/pausa y cambio de pista. Las pulsaciones y sus liberaciones son eventos separados en el protocolo; el conteo de paquetes no debe confundirse con el número de gestos físicos.
+En el análisis de la primera captura se etiquetaron 4 comandos PLAY, 6 PAUSE, 2 FORWARD y 3 BACKWARD. Las pulsaciones y sus liberaciones son eventos separados en el protocolo; el conteo de paquetes no debe confundirse con el número de gestos físicos. Estos números describen la sesión capturada, no una garantía de que el firmware envíe siempre el mismo patrón.
+
+En esa captura también aparecieron dos `AT+BVRA=1` y un `AT+BVRA=0`, compatibles con activación y desactivación de reconocimiento de voz HFP.
 
 ### HFP voz/asistente
 
