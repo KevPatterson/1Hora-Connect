@@ -204,19 +204,21 @@ private fun OneHoraApp() {
                 AppHeader(status = status)
                 Spacer(Modifier.height(22.dp))
 
-                when (section) {
-                    AppSection.DEVICE -> DeviceScreen(
-                        status = status,
-                        hasPermission = hasPermission,
-                        onRequestPermission = {
-                            permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-                        }
-                    )
-                    AppSection.SOUND -> SoundScreen()
-                    AppSection.SYSTEM -> SystemScreen(
-                        status = status,
-                        onCopyDiagnostics = { copyDiagnostics(context, status) }
-                    )
+                Box(modifier = Modifier.weight(1f)) {
+                    when (section) {
+                        AppSection.DEVICE -> DeviceScreen(
+                            status = status,
+                            hasPermission = hasPermission,
+                            onRequestPermission = {
+                                permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            }
+                        )
+                        AppSection.SOUND -> SoundScreen()
+                        AppSection.SYSTEM -> SystemScreen(
+                            status = status,
+                            onCopyDiagnostics = { copyDiagnostics(context, status) }
+                        )
+                    }
                 }
             }
         }
@@ -367,7 +369,7 @@ private fun DeviceScreen(
 ) {
     Column(
         modifier = Modifier
-            .weight(1f)
+            .fillMaxSize()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -659,7 +661,7 @@ private fun ConnectionCard(status: Aut212Status) {
 @Composable
 private fun SoundScreen() {
     Column(
-        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
