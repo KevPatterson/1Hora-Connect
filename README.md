@@ -24,12 +24,13 @@ Requirements:
 - Android SDK Platform 35
 - Android Gradle Plugin 8.7.3 / Gradle 8.9
 
-Open the repository root in Android Studio and sync the Gradle project. With Gradle 8.9 installed and `ANDROID_HOME` configured, run:
+Open the repository root in Android Studio and sync the Gradle project. On Windows, install JDK 17 and Android SDK Platform 35 (Android Studio > SDK Manager), then run from the repository root:
 
 ```powershell
-gradle assembleDebug
-gradle testDebugUnitTest
+.\scripts\build-debug.ps1
 ```
+
+The script downloads Gradle 8.9 into the user's local tools cache, builds the debug APK and runs the unit tests. To run the tasks manually with Gradle 8.9 installed, use `gradle assembleDebug testDebugUnitTest`.
 
 The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
