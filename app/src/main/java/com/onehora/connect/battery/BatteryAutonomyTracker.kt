@@ -75,8 +75,8 @@ object BatteryAutonomyCalculator {
         val valid = completedRuntimeMinutes.filter { it > 0 }.sorted()
         if (valid.size < 3) return EnduranceTrend(null, null, null, valid.size, Confidence.INSUFFICIENT)
 
-        val baseline = valid.take(max(1, valid.size / 3)).average().toInt()
-        val recent = valid.takeLast(max(1, valid.size / 3)).average().toInt()
+        val baseline = valid.takeLast(max(1, valid.size / 3)).average().toInt()
+        val recent = valid.take(max(1, valid.size / 3)).average().toInt()
         if (baseline <= 0) return EnduranceTrend(null, null, null, valid.size, Confidence.INSUFFICIENT)
         val retained = (recent * 100.0 / baseline).toInt().coerceIn(0, 200)
         val confidence = if (valid.size >= 8) Confidence.MODERATE else Confidence.LOW
