@@ -218,22 +218,28 @@ class Aut212BluetoothMonitor(context: Context) {
     }
 
     private fun registerProtectedReceiver(receiver: BroadcastReceiver, filter: IntentFilter) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            appContext.registerReceiver(
-                receiver,
-                filter,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                null,
-                Context.RECEIVER_EXPORTED
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            appContext.registerReceiver(
-                receiver,
-                filter,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                null
-            )
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                appContext.registerReceiver(
+                    receiver,
+                    filter,
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    null,
+                    Context.RECEIVER_EXPORTED
+                )
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                appContext.registerReceiver(
+                    receiver,
+                    filter,
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    null
+                )
+            }
+            else -> {
+                @Suppress("DEPRECATION")
+                appContext.registerReceiver(receiver, filter)
+            }
         }
     }
 
