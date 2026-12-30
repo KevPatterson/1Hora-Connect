@@ -18,7 +18,8 @@ Observed A2DP codec: AAC. Observed HFP wideband speech codec: mSBC. These are ca
 The supplied captures contain:
 
 ```text
-AT+IPHONEACCEV=1,1,9
+AT+IPHONEACCEV=1,1,9  # capturas anteriores: 100 %
+AT+IPHONEACCEV=1,1,8  # nueva prueba derecho: 90 %
 ```
 
 Interpretation:
@@ -33,7 +34,17 @@ AOSP's parser accepts raw values from 0 through 9 and converts them using:
 percent = (rawValue + 1) * 10
 ```
 
-Thus 0 → 10%, 1 → 20%, …, 9 → 100%. This is the mapping implemented in `IphoneAccevBatteryParser`.
+Thus 0 → 10%, 1 → 20%, …, 8 → 90%, 9 → 100%. Both 9 and 8 have now been observed in AUT212 captures; the 8 was captured with only the right earbud outside the case and matched the 90% shown in Samsung Settings. This is the mapping implemented in `IphoneAccevBatteryParser`.
+
+## Capture direction and accessory origin
+
+In the 90% right-only capture, the ACL record containing `AT+IPHONEACCEV=1,1,8` has BTSnoop `flags = 1`. For HCI ACL records, this means a packet received by the host from the controller (controller → host); Android's BTSnoop writer sets the flag from `is_received`.
+
+Apple's accessory guidelines identify the headset accessory as the initiator of `AT+IPHONEACCEV`. Together, the capture direction and protocol definition establish that the AUT212 sent the battery report to the phone.
+
+References:
+- https://android.googlesource.com/platform/system/bt/+/sdk-release/hci/src/btsnoop.cc
+- https://www.bluetooth.com/wp-content/uploads/attachments/BluetoothDesignGuidelines.pdf
 
 ## Public Android event
 
