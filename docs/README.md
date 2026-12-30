@@ -9,6 +9,7 @@ Esta documentación recoge el trabajo de investigación, las evidencias obtenida
 3. [Hallazgos de hardware](HARDWARE.md) — modelo, chipset asociado y comportamiento observado.
 4. [Protocolo Bluetooth](BLUETOOTH-PROTOCOL.md) — perfiles, PSM, eventos HFP, batería, codecs y AVRCP.
 5. [Implementación de batería](BATTERY-IMPLEMENTATION.md) — diseño del receptor Android y validación pendiente.
+6. [Autonomía y tendencia de batería](BATTERY-AUTONOMY.md) — estimación, historial local, límites y criterios de salud.
 6. [Arquitectura](ARCHITECTURE.md) — estructura de paquetes y responsabilidades.
 7. [Experiencia de producto y UI](PRODUCT-EXPERIENCE.md) — dirección visual premium y requisitos UX.
 8. [Decisiones técnicas](DECISIONS.md) — qué se decidió y por qué.
