@@ -181,7 +181,43 @@ En la captura:
 
 El usuario confirmó que los ajustes Bluetooth de Samsung muestran la batería del auricular que está conectado. Esta confirmación del usuario se registra como una observación del comportamiento de Samsung; no es una propiedad deducida únicamente del formato del paquete.
 
-No es necesario esperar a que las baterías se descarguen para continuar con el desarrollo inicial. Una prueba con porcentajes diferentes sería útil para analizar cuantización/escala, pero no es un bloqueo de esta fase.
+No fue necesario esperar a que las baterías se descargaran para validar otro punto de la escala: la captura individual del derecho al 90 % produjo el valor bruto 8. Las pruebas con otros niveles pueden ampliar la caracterización de la granularidad, pero ya no son un bloqueo para continuar con el lector inicial.
+
+## 8.1. Nueva prueba del auricular derecho con batería al 90 %
+
+En una captura posterior, el usuario dejó únicamente el auricular derecho fuera del estuche y verificó que los ajustes Bluetooth de Samsung mostraban 90 % de batería.
+
+Archivos examinados:
+- `btsnoop_hci(2).log`: 161,569 bytes; 1,663 registros BTSnoop.
+- `btsnoop_hci.log(1).last`: 16,507,301 bytes; 50,138 registros. Este segmento no contiene el comando `+IPHONEACCEV` de la prueba objetivo.
+
+Hallazgo exacto en el primer archivo:
+```text
+AT+IPHONEACCEV=1,1,8
+```
+
+El registro HCI ACL que contiene el mensaje tiene `flags = 1`. En BTSnoop para HCI, el bit de dirección indica paquete recibido desde el controlador hacia el host; el código del escritor BTSnoop de Android asigna ese bit a `is_received`. Por tanto, el mensaje viaja desde el accesorio Bluetooth hacia el teléfono, no es un comando enviado por Android al auricular.
+
+Interpretación:
+- Número de pares: `1`.
+- Indicador: `1` (batería).
+- Valor bruto: `8`.
+- Conversión AOSP: `(8 + 1) * 10 = 90 %`.
+
+Esta captura coincide exactamente con el 90 % mostrado por Samsung y con el nivel físico observado por el usuario. La documentación de Apple especifica que `AT+IPHONEACCEV` es iniciado por el accesorio y que el indicador de batería usa valores de `0` a `9`.
+
+### Conclusión nueva
+
+Ya tenemos ejemplos reales de:
+- `9` → 100 % en capturas anteriores.
+- `8` → 90 % en la nueva prueba individual del auricular derecho.
+
+Esto valida un segundo punto de la escala con el propio AUT212 y respalda que el mensaje describe la batería del auricular que está fuera del estuche y conectado en esa prueba individual. Sigue sin existir un campo explícito left/right en el paquete; no se deben mostrar dos porcentajes simultáneos a partir de una única conexión lógica.
+
+Referencias:
+- Apple, Bluetooth Accessory Design Guidelines, sección HFP `AT+IPHONEACCEV`: https://www.bluetooth.com/wp-content/uploads/attachments/BluetoothDesignGuidelines.pdf
+- Android AOSP, escritor BTSnoop HCI y flag `is_received`: https://android.googlesource.com/platform/system/bt/+/sdk-release/hci/src/btsnoop.cc
+- Android AOSP, conversión de indicador Apple a porcentaje: https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
 
 ## 9. BLE / GATT
 
