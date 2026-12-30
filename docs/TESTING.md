@@ -14,14 +14,18 @@ Cobertura prevista/implementada:
 - Tipo de indicador desconocido.
 - Payload vacío, incompleto o fuera de rango.
 
-Ejecutar:
-```powershell
+Compilar el APK debug y ejecutar todas las pruebas unitarias desde la raíz del repositorio:
+
+\`\`\`powershell
+.\scripts\build-debug.ps1
+\`\`\`
+
+Si Gradle 8.9 ya está instalado, las tareas también se pueden ejecutar por separado:
+
+\`\`\`powershell
 gradle testDebugUnitTest
-```
-Si no se incluye el wrapper completo, se puede ejecutar con Gradle 8.9 instalado:
-```powershell
-gradle testDebugUnitTest
-```
+gradle assembleDebug
+\`\`\`
 
 ## 2. Compilación
 
@@ -30,13 +34,8 @@ Requisitos:
 - Android SDK Platform 35.
 - Gradle 8.9 / AGP 8.7.3.
 
-Script Windows:
-```powershell
-.\scripts\build-debug.ps1
-```
-
-Salida esperada:
-`app/build/outputs/apk/debug/app-debug.apk`
+El APK se genera en:
+\`app/build/outputs/apk/debug/app-debug.apk\`
 
 ## 3. Validación en Samsung Galaxy S24 FE
 
