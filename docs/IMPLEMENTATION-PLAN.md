@@ -7,6 +7,7 @@
 - [x] Implement parser for HFP `+IPHONEACCEV` arguments using AOSP's conversion.
 - [x] Implement public HFP profile monitoring and vendor-event receiver.
 - [x] Add unit tests for valid, malformed and boundary payloads.
+- [x] Add first premium UI pass with Device / Sound / System sections, original vector artwork, battery ring and diagnostics.
 - [ ] Generate debug APK.
 - [ ] Validate broadcast delivery on Galaxy S24 FE / One UI.
 - [ ] Compare readings with Samsung Settings for left-only and right-only connections.
