@@ -44,8 +44,17 @@ object BatteryAutonomyCalculator {
 
         if (recent.size < 2) return AutonomyEstimate(null, null, recent.size, Confidence.INSUFFICIENT)
 
-        val first = recent.first()
-        val last = recent.last()
+        // A rise in percentage indicates charging or a new charge session. Never calculate
+        // a discharge slope across that boundary; use only observations after the latest rise.
+        val lastChargeIndex = (1 until recent.size)
+            .lastOrNull { recent[it].percent > recent[it - 1].percent }
+        val discharge = if (lastChargeIndex != null) recent.drop(lastChargeIndex) else recent
+        if (discharge.size < 2) {
+            return AutonomyEstimate(null, null, discharge.size, Confidence.INSUFFICIENT)
+        }
+
+        val first = discharge.first()
+        val last = discharge.last()
         val elapsed = last.timestampMillis - first.timestampMillis
         val drop = first.percent - last.percent
         if (elapsed < MIN_INTERVAL_MS || drop <= 0 || last.percent <= 0) {
@@ -64,7 +73,7 @@ object BatteryAutonomyCalculator {
             recent.size >= 4 && elapsed >= 60 * 60 * 1000L -> Confidence.MODERATE
             else -> Confidence.LOW
         }
-        return AutonomyEstimate(remaining, drainPerHour, recent.size, confidence)
+        return AutonomyEstimate(remaining, drainPerHour, discharge.size, confidence)
     }
 
     /**
