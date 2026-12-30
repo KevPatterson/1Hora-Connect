@@ -7,7 +7,8 @@ Archivo actual:
 
 Cobertura prevista/implementada:
 - Payload AUT212 observado `[1,1,9]`.
-- Límites 0, 4 y 9.
+- Valores comprobados en AUT212: 8 → 90 % y 9 → 100 %.
+- Límites 0, 4, 8 y 9.
 - Array de cadenas.
 - Payload separado por comas.
 - Tipo de indicador desconocido.
@@ -52,6 +53,16 @@ Salida esperada:
 | Evento de otro dispositivo | Conectar auricular que no sea AUT212 | No actualiza el estado AUT212 |
 | App en segundo plano | Salir de la actividad | Monitor detiene receptores en esta fase |
 | Diagnóstico | Usar copiar diagnóstico | Texto copiado sin direcciones MAC |
+
+### Prueba de batería derecha al 90 % (ejecutada)
+
+- El derecho fue el único auricular fuera del estuche.
+- Ajustes Bluetooth de Samsung mostró 90 %.
+- HCI registró `AT+IPHONEACCEV=1,1,8`.
+- BTSnoop flags=1 indica controlador → host.
+- Resultado esperado del parser: raw 8 → 90 %.
+
+Esta prueba valida el segundo punto real de la escala con el hardware. No valida aún que una aplicación Android de terceros reciba el broadcast HFP en One UI.
 
 ### Validación crítica del broadcast
 
