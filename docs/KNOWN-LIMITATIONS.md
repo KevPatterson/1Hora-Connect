@@ -5,10 +5,10 @@ Este archivo evita que futuras contribuciones conviertan ausencias de evidencia 
 ## Telemetría
 
 - La batería del auricular conectado aparece en Samsung Settings según las pruebas del usuario y se observó el mensaje HFP `+IPHONEACCEV` en capturas de ambos ensayos individuales.
-- La prueba capturada tenía valor 9 en ambos casos. No se ha comprobado con dos niveles diferentes; no hace falta esperar a que se descarguen para implementar el lector inicial.
+- Ya se han observado dos niveles distintos: raw 9 (100 %) en capturas anteriores y raw 8 (90 %) en una nueva prueba con el auricular derecho solo. El usuario confirmó que Samsung mostraba 90 % durante esta última captura.
 - El mensaje `+IPHONEACCEV` no contiene un campo left/right. La identidad Bluetooth lógica observada fue la misma en las sesiones individuales. La UI debe hablar de batería del auricular conectado, no de dos porcentajes simultáneos.
 - El nivel del estuche no se ha visto en los registros HCI.
-- El indicador HFP Apple va de 0 a 9 y Android AOSP lo convierte a 10–100 %, no es un porcentaje exacto continuo.
+- El indicador HFP Apple va de 0 a 9 y Android AOSP lo convierte a 10–100 % en pasos de diez puntos; no es un porcentaje exacto continuo.
 
 ## Bluetooth
 
