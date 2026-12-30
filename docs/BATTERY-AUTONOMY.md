@@ -54,14 +54,20 @@ La versión inicial utiliza una tasa lineal simple. No compensa todavía volumen
 
 La pantalla Dispositivo incluye una tarjeta «Autonomía inteligente». Hasta disponer de suficientes lecturas, informa que está aprendiendo y muestra cuántas muestras locales se han guardado. Cuando puede calcular una tasa válida, muestra tiempo restante, consumo por hora, número de muestras y nivel de confianza.
 
-## Limitación crítica del ciclo de vida Android
+## Seguimiento en segundo plano
 
-En esta versión, `Aut212BluetoothMonitor` registra el receptor HFP mientras la actividad está activa y lo detiene al salir de primer plano. Por tanto:
+Se añadió `BatteryTrackingService`, un foreground service Android de tipo `connectedDevice`, activable por el usuario desde la tarjeta «Registrar batería en segundo plano».
 
-- La captura de muestras no es continua cuando la aplicación está cerrada o en segundo plano.
-- La duración de una sesión no puede presentarse como autonomía completa si hay huecos sin observación.
-- El algoritmo solo debe utilizar muestras observadas y no interpolar intervalos sin datos.
-- Una futura monitorización prolongada necesitaría un foreground service justificado, notificación persistente, controles de privacidad y pruebas de consumo/compatibilidad en One UI. No se debe añadir ese servicio sin evaluar batería del teléfono y políticas Android.
+- Android mantiene una notificación persistente mientras el seguimiento está activo.
+- El servicio mantiene abierto el monitor HFP y persiste lecturas válidas mediante `BatteryAutonomyTracker`.
+- El usuario puede detenerlo desde la misma tarjeta.
+- El servicio usa `START_STICKY` para permitir que Android lo recree tras una terminación de proceso; esto no garantiza ejecución ininterrumpida y el usuario puede detenerlo desde el sistema.
+- La aplicación no solicita ubicación ni escanea BLE.
+- El seguimiento puede aumentar el consumo energético del teléfono.
+- La entrega del broadcast HFP a este servicio sigue pendiente de prueba real en One UI. El servicio no demuestra por sí mismo que el fabricante permita la entrega en segundo plano.
+- Android puede restringir o detener servicios por ahorro de batería, políticas del fabricante o intervención del usuario. Los huecos de observación no deben interpolarse como si fueran datos reales.
+
+La pantalla todavía mantiene su monitor de primer plano para presentar el estado en vivo; el servicio de seguimiento persistente es opt-in y escribe las lecturas observadas en el mismo almacén local.
 
 ## Duración real e historial de sesiones: siguiente etapa
 
