@@ -13,7 +13,7 @@ Android companion app for the 1Hora AUT212 earbuds.
 
 ## Validation status
 
-The captures prove that the AUT212 sends `+IPHONEACCEV=1,1,<value>` over HFP. The app listens for Android's public `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT` broadcast. **Reception of this broadcast by a third-party app must still be tested on the Samsung Galaxy S24 FE / One UI.** The source compiles against public SDK APIs, but Samsung may change broadcast delivery behavior.
+The captures prove that the AUT212 sends `+IPHONEACCEV=1,1,<value>` over HFP. The app listens for Android's public `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT` broadcast. **Reception of this broadcast by a third-party app must still be tested on the Samsung Galaxy S24 FE / One UI.** The implementation uses public SDK APIs, but the full Android build has not yet been run in this environment. Samsung may also change broadcast delivery behavior.
 
 The app does not read raw HCI traffic, use hidden Bluetooth APIs, scan BLE, or send undocumented commands to the earbuds. No GATT service/characteristic map was identified in the supplied captures. Left/right behavior is based on the user's single-earbud tests and Samsung Bluetooth Settings; the HFP event itself has no left/right field.
 
