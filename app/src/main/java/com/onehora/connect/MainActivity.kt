@@ -580,7 +580,7 @@ private fun BatteryCard(status: Aut212Status) {
                 )
                 status.batteryUpdatedAtMillis?.let { timestamp ->
                     Text(
-                        "Actualizado a las \${SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(timestamp))}",
+                        "Actualizado a las ${SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(timestamp))}",
                         color = Muted.copy(alpha = 0.78f),
                         fontSize = 9.sp
                     )
@@ -770,7 +770,7 @@ private fun FeatureStatusCard(title: String, description: String, tag: String) {
 @Composable
 private fun SystemScreen(status: Aut212Status, onCopyDiagnostics: () -> Unit) {
     Column(
-        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -792,7 +792,7 @@ private fun SystemScreen(status: Aut212Status, onCopyDiagnostics: () -> Unit) {
             Hairline()
             DiagnosticRow("Perfil HFP", if (status.isConnected) "Disponible" else "Sin conexión", status.isConnected)
             Hairline()
-            DiagnosticRow("Batería HFP", status.batteryPercent?.let { "$it% · indicador \${status.rawBatteryIndicator}/9" } ?: "Esperando lectura", status.batteryPercent != null)
+            DiagnosticRow("Batería HFP", status.batteryPercent?.let { "$it% · indicador ${status.rawBatteryIndicator}/9" } ?: "Esperando lectura", status.batteryPercent != null)
             Hairline()
             DiagnosticRow(
                 "Último evento",
@@ -928,14 +928,14 @@ private fun hasBluetoothConnectPermission(context: Context): Boolean {
 }
 
 private fun copyDiagnostics(context: Context, status: Aut212Status) {
-    val battery = status.batteryPercent?.let { "$it% (raw \${status.rawBatteryIndicator}/9)" } ?: "No recibida"
+    val battery = status.batteryPercent?.let { "$it% (raw ${status.rawBatteryIndicator}/9)" } ?: "No recibida"
     val eventTime = status.batteryUpdatedAtMillis?.let {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(it))
     } ?: "Ninguno"
     val report = """
         1Hora Connect diagnostic
-        Device: \${status.deviceName ?: "1HORA-AUT212"}
-        Connected: \${status.isConnected}
+        Device: ${status.deviceName ?: "1HORA-AUT212"}
+        Connected: ${status.isConnected}
         HFP battery: $battery
         Last HFP event: $eventTime
         Evidence: HCI captures from Samsung Galaxy S24 FE
