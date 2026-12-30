@@ -74,7 +74,17 @@ Si no llega:
 4. No recurrir inmediatamente a APIs ocultas ni a leer HCI como solución de producción.
 5. Registrar el resultado exacto para decidir una alternativa soportada.
 
-## 4. Validación de UI
+## 4. Pruebas de autonomía y tendencia
+
+Archivo: `app/src/test/java/com/onehora/connect/battery/BatteryAutonomyCalculatorTest.kt`.
+
+- 90 % → 70 % en una hora produce una tasa de 20 puntos/h y 210 minutos restantes.
+- No calcula con una sola lectura, sin caída o una ventana inferior a 15 minutos.
+- La tendencia de autonomía conservada requiere al menos tres sesiones completas; no equivale a SOH químico.
+- En el teléfono, mantener la app en primer plano y permitir que se registren varios cambios reales de batería. Verificar que la tarjeta permanece en «Aprendiendo» hasta que haya una caída medible.
+- Cerrar la app interrumpe la monitorización en esta fase; no evaluar como sesión continua una ventana con la app detenida.
+
+## 5. Validación de UI
 
 - Samsung Galaxy S24 FE en resolución/tamaño real.
 - Orientación vertical.
