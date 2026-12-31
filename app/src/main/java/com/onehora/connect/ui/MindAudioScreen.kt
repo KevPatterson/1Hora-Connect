@@ -109,7 +109,12 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                     modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (active) palette.panelRaised else palette.panel)
-                        .clickable { engine.selectActivity(activity) }
+                        .selectable(
+                            selected = active,
+                            onClick = { engine.selectActivity(activity) },
+                            role = Role.RadioButton
+                        )
+                        .heightIn(min = 48.dp)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
