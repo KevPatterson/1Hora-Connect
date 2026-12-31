@@ -28,6 +28,8 @@ Esta documentación recoge la investigación, las evidencias obtenidas, las deci
 
 22. [Catálogo del ecosistema open source y apps de audio](OPEN-SOURCE-ECOSYSTEM.md) — proyectos, bibliotecas, apps comerciales de referencia, protocolos y herramientas para estudiar.
 23. [Investigación original de DeepSeek](DEEPSEEK-RESEARCH-ORIGINAL.md) — transcripción íntegra del informe recibido, conservada como fuente original.
+24. [Mind Audio: evidencia y diseño DSP](MIND-AUDIO-RESEARCH.md) — evidencia sobre ruido coloreado, sueño, TDAH y espectros.
+25. [Biblioteca de grabaciones reales](MIND-AUDIO-ASSET-LIBRARY.md) — fuentes CC0/dominio público y pipeline pendiente para integrar ambientes grabados.
 
 ## Estado general
 

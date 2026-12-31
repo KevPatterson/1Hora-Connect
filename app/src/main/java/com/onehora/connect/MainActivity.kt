@@ -52,11 +52,13 @@ import com.onehora.connect.bluetooth.Aut212BluetoothMonitor
 import com.onehora.connect.bluetooth.Aut212GattInspector
 import com.onehora.connect.bluetooth.Aut212Status
 import com.onehora.connect.bluetooth.GattInspectionState
+import com.onehora.connect.mind.MindAudioEngine
 import com.onehora.connect.ui.AppBackdrop
 import com.onehora.connect.ui.AppHeader
 import com.onehora.connect.ui.AppSection
 import com.onehora.connect.ui.DeviceScreen
 import com.onehora.connect.ui.HistoryScreen
+import com.onehora.connect.ui.MindAudioScreen
 import com.onehora.connect.ui.LocalReduceMotion
 import com.onehora.connect.ui.OneHoraTheme
 import com.onehora.connect.ui.SectionBar
@@ -100,6 +102,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val equalizer = remember { LocalEqualizer.get(context.applicationContext) }
     val gattInspector = remember { Aut212GattInspector(context.applicationContext) }
     val earbudFinder = remember { com.onehora.connect.audio.EarbudFinder() }
+    val mindAudioEngine = remember { MindAudioEngine.get(context.applicationContext) }
 
     val status by monitor.status.collectAsStateWithLifecycle()
     val gattInspection by gattInspector.state.collectAsStateWithLifecycle()
@@ -383,6 +386,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                     }
                                 }
                             )
+                            AppSection.MIND -> MindAudioScreen(engine = mindAudioEngine)
                             AppSection.HISTORY -> HistoryScreen(sessions = sessions)
                             AppSection.SYSTEM -> SystemScreen(
                                 status = status,

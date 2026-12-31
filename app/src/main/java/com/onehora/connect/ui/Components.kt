@@ -43,8 +43,9 @@ import com.onehora.connect.bluetooth.Aut212Status
 enum class AppSection(val label: String, val number: String) {
     DEVICE("Dispositivo", "01"),
     SOUND("Sonido", "02"),
-    HISTORY("Historial", "03"),
-    SYSTEM("Sistema", "04")
+    MIND("Mente", "03"),
+    HISTORY("Historial", "04"),
+    SYSTEM("Sistema", "05")
 }
 
 @Composable
@@ -156,6 +157,7 @@ internal fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit) {
                     val iconRes = when (item) {
                         AppSection.DEVICE -> R.drawable.ic_nav_device
                         AppSection.SOUND -> R.drawable.ic_nav_sound
+                        AppSection.MIND -> R.drawable.ic_nav_mind
                         AppSection.HISTORY -> R.drawable.ic_nav_history
                         AppSection.SYSTEM -> R.drawable.ic_nav_system
                     }

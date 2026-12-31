@@ -10,10 +10,12 @@ Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en
 - Repositorio único de batería con estimación de autonomía restante, sesiones de uso con modo explícito (`Izquierdo`, `Derecho`, `Ambos`), integridad, confianza, interrupciones y persistencia local versionada sin direcciones MAC.
 - Tendencia de autonomía por modo comparable, solo con sesiones completas; nunca se presenta como salud química de la batería (SOH).
 - Seguimiento opcional en segundo plano con foreground service de tipo `connectedDevice`, permiso `POST_NOTIFICATIONS` en Android 13+, notificación persistente con acción «Detener» y cumplimiento de Android 13–15.
-- Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesión de audio del teléfono, perfiles genéricos, bandas reales del efecto, controles manuales, hasta 20 presets personalizados locales, compensación opcional de headroom y estado honesto si el efecto no está disponible; no escribe en el DSP interno de los AUT212.
-- Inspector GATT de solo lectura a petición del usuario: examina el dispositivo ya identificado por HFP, enumera servicios/características y lee únicamente Battery Level estándar si se ofrece como READ; no realiza escaneo BLE ni escribe al dispositivo.
-- Antigüedad relativa del último informe HFP y reinicio de la ventana de estimación al desconectarse, evitando extrapolar descarga durante intervalos sin telemetría.
-- Interfaz premium con cuatro secciones (Dispositivo, Sonido, Historial y Sistema), tema claro/oscuro/automático persistente, animaciones sutiles respetando la escala de animación del sistema, estados vacíos, de error, de permiso y confirmaciones.
+- Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesi?n de audio del tel?fono, perfiles gen?ricos, bandas reales del efecto, controles manuales, hasta 20 presets personalizados locales, compensaci?n opcional de headroom y estado honesto si el efecto no est? disponible; no escribe en el DSP interno de los AUT212.
+- Inspector GATT de solo lectura a petici?n del usuario: examina el dispositivo ya identificado por HFP, enumera servicios/caracter?sticas y lee ?nicamente Battery Level est?ndar si se ofrece como READ; no realiza escaneo BLE ni escribe al dispositivo.
+- Antig?edad relativa del ?ltimo informe HFP y reinicio de la ventana de estimaci?n al desconectarse, evitando extrapolar descarga durante intervalos sin telemetr?a.
+- Secci?n **Mente / Mind Audio** con cinco objetivos (Concentraci?n, Atenci?n ? TDAH, Dormir, Relajarse y Meditar), selecci?n de ruido blanco, rosa, marr?n, azul, violeta, gris y verde, preferencias de color separadas por objetivo, temporizador y servicio de reproducci?n `mediaPlayback` con desvanecimiento al final de sesiones de sue?o.
+- Generadores PCM locales con perfiles espectrales verificables por FFT. Las opciones de ruido no se presentan como tratamiento del TDAH ni del insomnio; se documentan los l?mites de la evidencia. No se aplica modulaci?n de 16 Hz al ruido generado.
+- Interfaz premium con cinco secciones (Dispositivo, Sonido, Mente, Historial y Sistema), tema claro/oscuro/autom?tico persistente, animaciones sutiles respetando la escala de animaci?n del sistema, estados vac?os, de error, de permiso y confirmaciones.
 - Pruebas unitarias JVM del parser HFP, la calculadora de autonomía, las reglas y el códec de sesiones, la tendencia por modo y las curvas del ecualizador.
 
 ## Estado de validación
@@ -52,6 +54,7 @@ El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`. Las instrucci
 - `BLUETOOTH_CONNECT` en tiempo de ejecución (Android 12+): observar el perfil HFP de un auricular ya emparejado y conectado. La app no escanea dispositivos ni pide permiso de ubicación.
 - `POST_NOTIFICATIONS` en Android 13+: mostrar la notificación del seguimiento en segundo plano; solo se pide al activar esa función.
 - `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_CONNECTED_DEVICE`: servicio de seguimiento solicitado por el usuario.
+- `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: reproducción de Mind Audio en segundo plano con notificación y controles.
 - `MODIFY_AUDIO_SETTINGS`: ecualizador local de Android.
 - `BLUETOOTH` y `BLUETOOTH_ADMIN` solo hasta Android 11 (`maxSdkVersion=30`).
 - Sin permiso `INTERNET`; sin escaneo BLE ni permiso `BLUETOOTH_SCAN`; una conexión GATT temporal solo se abre tras acción expresa del usuario sobre el dispositivo AUT212 identificado por HFP; sin datos en la nube. Las copias de seguridad y la transferencia entre dispositivos excluyen los datos de la app.
@@ -64,7 +67,9 @@ Empiece por el [índice de documentación](docs/README.md). Documentos principal
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Implementación de batería](docs/BATTERY-IMPLEMENTATION.md)
 - [Autonomía y sesiones](docs/BATTERY-AUTONOMY.md)
-- [Motor de audio](docs/AUDIO-ENGINE.md)
+- [Motor de audio y ecualizador local](docs/AUDIO-ENGINE.md)
+- [Mind Audio: investigación, colores de ruido y DSP](docs/MIND-AUDIO-RESEARCH.md)
+- [Biblioteca de grabaciones reales y licencias](docs/MIND-AUDIO-ASSET-LIBRARY.md)
 - [Experiencia de producto](docs/PRODUCT-EXPERIENCE.md)
 - [Seguridad](docs/SECURITY.md)
 - [Pruebas](docs/TESTING.md)

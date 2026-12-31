@@ -4,7 +4,7 @@
 
 - Android nativo, Kotlin 2.0.21, Jetpack Compose + Material 3 (BOM 2024.12.01), con `androidx.compose.animation:animation` declarado explícitamente bajo el mismo BOM para `Crossfade`.
 - Coroutines y `StateFlow` para estado reactivo; `collectAsStateWithLifecycle` en la UI.
-- Bluetooth framework público (`BluetoothHeadset`, `BluetoothAdapter`) y `android.media.audiofx.Equalizer`.
+- Bluetooth framework público (`BluetoothHeadset`, `BluetoothAdapter`), `android.media.audiofx.Equalizer`, `AudioTrack`, `AudioFocusRequest` y servicio foreground `mediaPlayback`.
 - JUnit 4.13.2 para pruebas unitarias JVM.
 - Android Gradle Plugin 8.7.3, Gradle 8.9, compile/target SDK 35, min SDK 26, JDK 17.
 
@@ -27,6 +27,11 @@ com.onehora.connect
 ├── audio/
 │   ├── EqCurves.kt              Curvas de ecualización puras
 │   └── LocalEqualizer.kt        Efecto Equalizer de sesión global + persistencia
+├── mind/
+│   ├── ColoredNoise.kt          Perfiles PSD y generadores de siete colores
+│   ├── SleepFadeEnvelope.kt     Fade-out temporizado de sesiones de sueño
+│   ├── MindAudioEngine.kt       AudioTrack, preferencias por modo y Audio Focus
+│   └── MindAudioService.kt      Servicio foreground mediaPlayback
 └── ui/
     ├── Theme.kt                 Paletas clara/oscura, modo de tema, reduce-motion
     ├── Components.kt            Cabecera, barra de secciones, botones y paneles compartidos
@@ -43,7 +48,7 @@ com.onehora.connect
 
 ### Presentación (`ui/` + `MainActivity.kt`)
 
-- Cuatro secciones: Dispositivo, Sonido, Historial y Sistema, con barra inferior accesible.
+- Cinco secciones: Dispositivo, Sonido, Mente, Historial y Sistema, con barra inferior accesible.
 - La UI no parsea protocolo ni escribe directamente en almacenamiento de batería: lee `StateFlow` del repositorio, del monitor y del ecualizador, y llama a acciones de dominio.
 - La actividad mantiene el monitor mientras está iniciada (`ON_START`/`ON_STOP`) y pide permisos de Bluetooth y notificaciones. No crea instancias propias del monitor.
 - Tema claro/oscuro/automático persistido; paletas con contraste; animaciones sutiles (fundido entre secciones, anillo de batería, pulso de estado) que se desactivan si el sistema tiene las animaciones a 0 (`LocalReduceMotion`).
@@ -78,6 +83,13 @@ com.onehora.connect
 ### Audio (`audio/`)
 
 - `EqCurves` es lógica pura; `LocalEqualizer` encapsula el efecto de Android, el rango real del dispositivo, la persistencia y los estados de error. Ver [AUDIO-ENGINE.md](AUDIO-ENGINE.md).
+
+### Mind Audio (`mind/`)
+
+- `ColoredNoiseGenerator` produce señales de ruido coloreado en tiempo real: blanco, rosa, marrón, azul, violeta, gris aproximado y verde de banda media.
+- `MindAudioEngine` escribe PCM 48 kHz / 16-bit en `AudioTrack`, gestiona Audio Focus, temporizador, pausa/reanudación y volumen. El color seleccionado se guarda localmente.
+- `MindAudioService` mantiene la reproducción en segundo plano como `mediaPlayback` con controles en notificación.
+- La generación es local, no abre micrófono, no requiere Internet y no usa DSP propietario de los AUT212. La documentación de evidencia, PSD y limitaciones está en [MIND-AUDIO-RESEARCH.md](MIND-AUDIO-RESEARCH.md).
 
 ## Flujos principales
 
