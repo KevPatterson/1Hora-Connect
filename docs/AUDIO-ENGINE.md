@@ -30,6 +30,9 @@ Las frecuencias centrales reales no se inventan: se leen de `Equalizer.getCenter
 - Si el sistema no expone el efecto, no hay bandas o el rango es inválido, el estado queda como no disponible con un motivo visible y un botón «Reintentar». No se simula un ecualizador que no se puede aplicar.
 - Al activar o desactivar el efecto se guarda la preferencia y se aplica `effect.enabled`.
 - Cambiar de perfil aplica la curva a todas las bandas y guarda el perfil. Mover una banda cambia el perfil a `MANUAL` y guarda los niveles personalizados.
+- Los perfiles `BASS`, `VOCAL` y `BRIGHT` son curvas genéricas calculadas a partir de frecuencias centrales y no están basados en una medición de respuesta acústica del AUT212. No se presentan como AutoEQ del modelo.
+- La compensación opcional de headroom calcula el mayor realce positivo solicitado y resta esa cantidad a todas las bandas antes de aplicarlas. La UI conserva los niveles solicitados para edición, muestra la atenuación preventiva y permite desactivar la compensación.
+- La compensación de headroom no es un limitador dinámico ni garantiza ausencia absoluta de clipping. El rango mínimo que informe el efecto Android puede limitar la atenuación de alguna banda.
 - Los ajustes se guardan en `SharedPreferences` privadas (`local_equalizer_v1`), sin copia en la nube y sin salir del teléfono.
 
 ### Permiso
