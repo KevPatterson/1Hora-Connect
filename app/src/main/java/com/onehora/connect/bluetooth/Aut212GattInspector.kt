@@ -438,13 +438,23 @@ class Aut212GattInspector(context: Context) {
         releaseGattLocked()
     }
 
+    @SuppressLint("MissingPermission")
     private fun releaseGattLocked() {
         timeoutJob?.cancel()
         timeoutJob = null
         val connection = activeGatt
         activeGatt = null
         if (connection != null) {
-            runCatching { connection.disconnect() }
+            val canDisconnect =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                    ContextCompat.checkSelfPermission(
+                        appContext,
+                        Manifest.permission.BLUETOOTH_CONNECT
+                    ) == PackageManager.PERMISSION_GRANTED
+            if (canDisconnect) {
+                runCatching { connection.disconnect() }
+            }
+            // close() libera el handle local incluso si Android revocó BLUETOOTH_CONNECT.
             runCatching { connection.close() }
         }
     }
