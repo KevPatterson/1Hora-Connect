@@ -16,8 +16,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MindAudioService : Service() {
@@ -72,9 +73,17 @@ class MindAudioService : Service() {
         updateNotification()
         finishWatcher?.cancel()
         finishWatcher = serviceScope.launch {
-            engine.state.drop(1).first { !it.isPlaying && !it.isPaused }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            engine.state.drop(1)
+                .distinctUntilChangedBy { Triple(it.isPlaying, it.isPaused, it.noiseColor) }
+                .collect { state ->
+                    if (!state.isPlaying && !state.isPaused) {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                        cancel()
+                    } else {
+                        updateNotification()
+                    }
+                }
         }
     }
 
