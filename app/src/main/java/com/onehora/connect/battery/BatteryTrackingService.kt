@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.onehora.connect.MainActivity
 import com.onehora.connect.R
@@ -37,13 +38,13 @@ class BatteryTrackingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             repository.setTrackingDesired(false)
-            stopSelf()
+            stopForegroundAndSelf()
             return START_NOT_STICKY
         }
         if (!hasBluetoothConnectPermission()) {
             repository.setTrackingRunning(false)
             repository.setTrackingDesired(false)
-            stopSelf()
+            stopForegroundAndSelf()
             return START_NOT_STICKY
         }
         val notification = buildNotification()
@@ -61,7 +62,7 @@ class BatteryTrackingService : Service() {
         if (!foregroundStarted) {
             repository.setTrackingRunning(false)
             repository.setTrackingDesired(false)
-            stopSelf()
+            stopForegroundAndSelf()
             return START_NOT_STICKY
         }
         repository.setTrackingRunning(true)
@@ -82,7 +83,14 @@ class BatteryTrackingService : Service() {
         if (!monitor.isActive()) {
             repository.markInterruption(InterruptionKind.SERVICE_STOPPED, System.currentTimeMillis())
         }
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         super.onDestroy()
+    }
+
+    private fun stopForegroundAndSelf() {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
