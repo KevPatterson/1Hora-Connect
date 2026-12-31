@@ -30,7 +30,11 @@ class BatteryRepository private constructor(context: Context) {
 
     init {
         // Una sesión que seguía ACTIVE en disco pertenece a un proceso anterior que murió.
-        ledger.recoverActiveSessions(System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        ledger.recoverActiveSessions(now)
+        // No extrapolar una descarga a través del intervalo en que el proceso no observó HFP.
+        tracker.startNewObservationWindow(now)
+        _estimation.value = tracker.estimate(now)
     }
 
     @Synchronized
@@ -55,8 +59,25 @@ class BatteryRepository private constructor(context: Context) {
     fun endSession(nowMillis: Long = System.currentTimeMillis()): BatterySession? =
         ledger.endActiveSession(nowMillis)
 
+    fun clearHistory(): Boolean = ledger.clearHistory()
+
+    @Synchronized
     fun markInterruption(kind: InterruptionKind, nowMillis: Long = System.currentTimeMillis()) {
         ledger.markInterruption(kind, nowMillis)
+        if (
+            kind == InterruptionKind.DEVICE_DISCONNECTED ||
+            kind == InterruptionKind.MONITORING_PAUSED ||
+            kind == InterruptionKind.SERVICE_STOPPED ||
+            kind == InterruptionKind.PROCESS_RESTART
+        ) {
+            tracker.startNewObservationWindow(nowMillis)
+            _estimation.value = tracker.estimate(nowMillis)
+        }
+    }
+
+    @Synchronized
+    fun onDeviceDisconnected(nowMillis: Long = System.currentTimeMillis()) {
+        markInterruption(InterruptionKind.DEVICE_DISCONNECTED, nowMillis)
     }
 
     fun setTrackingRunning(running: Boolean) {

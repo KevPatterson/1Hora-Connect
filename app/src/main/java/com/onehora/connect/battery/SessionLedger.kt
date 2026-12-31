@@ -114,6 +114,12 @@ class SessionLedger(
         ended
     }
 
+    fun clearHistory(): Boolean = synchronized(lock) {
+        if (activeSession() != null) return false
+        commit(emptyList())
+        true
+    }
+
     private fun commit(updated: List<BatterySession>) {
         val retained = updated
             .sortedBy { it.startedAtMillis }

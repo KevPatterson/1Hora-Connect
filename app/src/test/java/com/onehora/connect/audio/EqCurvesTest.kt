@@ -48,4 +48,39 @@ class EqCurvesTest {
             }
         }
     }
+
+    @Test
+    fun headroomDisabledLeavesRequestedCurveUntouched() {
+        val requested = listOf(300, 800, -100)
+        assertEquals(requested, EqCurves.applyHeadroom(requested, -1500, 1500, false))
+        assertEquals(0, EqCurves.headroomReductionMb(requested, false))
+    }
+
+    @Test
+    fun headroomEnabledOffsetsCurveByItsLargestPositiveBoost() {
+        val requested = listOf(300, 800, -100)
+        assertEquals(800, EqCurves.headroomReductionMb(requested, true))
+        assertEquals(
+            listOf(-500, 0, -900),
+            EqCurves.applyHeadroom(requested, -1500, 1500, true)
+        )
+    }
+
+    @Test
+    fun headroomDoesNotAddAttenuationToFlatOrCutOnlyCurves() {
+        val flat = listOf(0, 0, 0)
+        val cutOnly = listOf(-200, -500, -1000)
+        assertEquals(0, EqCurves.headroomReductionMb(flat, true))
+        assertEquals(flat, EqCurves.applyHeadroom(flat, -1500, 1500, true))
+        assertEquals(0, EqCurves.headroomReductionMb(cutOnly, true))
+        assertEquals(cutOnly, EqCurves.applyHeadroom(cutOnly, -1500, 1500, true))
+    }
+
+    @Test
+    fun headroomRespectsHardwareMinimumAndMaximum() {
+        val requested = listOf(1200, 800, -1400)
+        val actual = EqCurves.applyHeadroom(requested, -1000, 1000, true)
+        assertEquals(listOf(0, -400, -1000), actual)
+        assertTrue(actual.all { it in -1000..1000 })
+    }
 }

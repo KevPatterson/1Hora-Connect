@@ -25,7 +25,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,7 @@ import com.onehora.connect.battery.BatterySession
 import com.onehora.connect.battery.EarbudMode
 import com.onehora.connect.battery.TrackingStatus
 import com.onehora.connect.bluetooth.Aut212Status
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,12 +63,15 @@ internal fun DeviceScreen(
     onRequestNotification: () -> Unit,
     onToggleTracking: () -> Unit,
     onStartSession: (EarbudMode) -> Unit,
-    onEndSession: () -> Unit
+    onEndSession: () -> Unit,
+    isFinderPlaying: Boolean,
+    onToggleFinder: () -> Unit
 ) {
     val palette = LocalOneHoraPalette.current
     var selectedModeName by rememberSaveable { mutableStateOf(EarbudMode.BOTH.name) }
     val selectedMode = runCatching { EarbudMode.valueOf(selectedModeName) }.getOrDefault(EarbudMode.BOTH)
     var confirmEndSession by remember { mutableStateOf(false) }
+    var confirmFinder by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -113,6 +119,38 @@ internal fun DeviceScreen(
         )
 
         ConnectionCard(status = status)
+
+        PanelSurface {
+            SectionEyebrow("BUSCAR AURICULARES")
+            Text(
+                "Emitir tono de b?squeda",
+                color = palette.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp
+            )
+            Text(
+                "Reproduce un tono desde el tel?fono por la salida de audio activa. Si los AUT212 est?n conectados como salida, el tono se oir? en ellos. No usa protocolo propietario ni escribe en el auricular.",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
+            if (isFinderPlaying) {
+                PrimaryButton("Detener tono", onToggleFinder)
+            } else {
+                SecondaryButton(
+                    label = "Iniciar tono de b?squeda",
+                    onClick = { confirmFinder = true },
+                    enabled = status.isConnected
+                )
+            }
+            if (!status.isConnected) {
+                Text(
+                    "Conecta los AUT212 para usar esta funci?n.",
+                    color = palette.textTertiary,
+                    fontSize = 12.sp
+                )
+            }
+        }
 
         PanelSurface {
             Row(
@@ -166,6 +204,40 @@ internal fun DeviceScreen(
             )
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+    if (confirmFinder) {
+        AlertDialog(
+            onDismissRequest = { confirmFinder = false },
+            title = {
+                Text(
+                    "?Reproducir tono de b?squeda?",
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    "El tel?fono emitir? un tono por la salida de audio activa. Baja el volumen si llevas los auriculares puestos. Esta funci?n no localiza el estuche y no usa GPS.",
+                    color = palette.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFinder = false
+                    onToggleFinder()
+                }) {
+                    Text("Reproducir", color = palette.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFinder = false }) {
+                    Text("Cancelar", color = palette.textSecondary)
+                }
+            }
+        )
     }
 
     if (confirmEndSession) {
@@ -278,7 +350,7 @@ private fun DeviceHero(status: Aut212Status) {
                     "WIRELESS AUDIO",
                     color = muted,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 1.4.sp
                 )
             }
@@ -324,7 +396,7 @@ private fun DeviceHero(status: Aut212Status) {
             Text(
                 "PRODUCT SERIES",
                 color = Color(0xFFD59A7D),
-                fontSize = 9.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
                 modifier = Modifier.padding(bottom = 7.dp),
@@ -338,6 +410,18 @@ private fun DeviceHero(status: Aut212Status) {
 private fun BatteryCard(status: Aut212Status) {
     val palette = LocalOneHoraPalette.current
     val percent = status.batteryPercent?.coerceIn(0, 100)
+    val updatedAt = status.batteryUpdatedAtMillis
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(updatedAt) {
+        nowMillis = System.currentTimeMillis()
+        if (updatedAt != null) {
+            while (true) {
+                delay(30_000L)
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+    }
 
     PanelSurface {
         Row(
@@ -375,8 +459,11 @@ private fun BatteryCard(status: Aut212Status) {
                     }
                 }
                 Text(
-                    if (percent != null) "Nivel reportado por el perfil HFP"
-                    else "Esperando el primer informe de batería",
+                    when {
+                        percent != null -> "Último nivel reportado por el perfil HFP"
+                        status.isConnected -> "Monitor activo, esperando informe de batería"
+                        else -> "Esperando el primer informe de batería"
+                    },
                     color = palette.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -389,24 +476,29 @@ private fun BatteryCard(status: Aut212Status) {
                 horizontalAlignment = Alignment.Start
             ) {
                 StatusPill(
-                    label = if (percent != null) "LECTURA REAL" else "SIN LECTURA",
+                    label = when {
+                        percent != null -> "VALOR HFP"
+                        status.isConnected -> "ESPERANDO HFP"
+                        else -> "SIN LECTURA"
+                    },
                     color = if (percent != null) palette.positive else palette.warning
                 )
                 Text(
-                    if (percent != null) {
-                        "El nivel recibido corresponde al indicador disponible del dispositivo. HFP no identifica el auricular izquierdo o derecho."
-                    } else {
-                        "Conecta los AUT212 y espera a que Android reciba un informe HFP."
+                    when {
+                        percent != null -> "El nivel recibido corresponde al indicador disponible del dispositivo. HFP no identifica el auricular izquierdo o derecho."
+                        status.isConnected -> "La monitorización está activa. La lectura aparece automáticamente cuando los AUT212 envían el informe HFP de batería; puede tardar o llegar cuando cambie el nivel."
+                        else -> "Conecta los AUT212 y espera a que Android reciba un informe HFP."
                     },
                     color = palette.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                status.batteryUpdatedAtMillis?.let { timestamp ->
+                updatedAt?.let { timestamp ->
                     Text(
-                        "Actualizado a las " + formatClock(timestamp),
+                        "Último informe: ${formatClock(timestamp)} · ${formatRelativeAge(timestamp, nowMillis)}",
                         color = palette.textTertiary,
-                        fontSize = 11.sp
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
                     )
                 }
             }

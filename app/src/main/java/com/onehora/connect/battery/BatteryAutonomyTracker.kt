@@ -134,12 +134,28 @@ class BatteryAutonomyTracker(context: Context) {
         prefs.edit().putString(KEY_SAMPLES, json.toString()).apply()
     }
 
+    /**
+     * Starts a fresh live-estimation window without deleting prior local observations. Older
+     * samples remain available for future history features but cannot influence the new slope.
+     */
     @Synchronized
-    fun estimate(nowMillis: Long): AutonomyEstimate =
-        BatteryAutonomyCalculator.estimate(readSamples(), nowMillis)
+    fun startNewObservationWindow(timestampMillis: Long) {
+        prefs.edit().putLong(KEY_ESTIMATE_WINDOW_START, timestampMillis).apply()
+    }
 
     @Synchronized
-    fun sampleCount(): Int = readSamples().size
+    fun estimate(nowMillis: Long): AutonomyEstimate =
+        BatteryAutonomyCalculator.estimate(
+            readSamples().filter { it.timestampMillis >= observationWindowStart() },
+            nowMillis
+        )
+
+    @Synchronized
+    fun sampleCount(): Int =
+        readSamples().count { it.timestampMillis >= observationWindowStart() }
+
+    private fun observationWindowStart(): Long =
+        prefs.getLong(KEY_ESTIMATE_WINDOW_START, Long.MIN_VALUE)
 
     private fun readSamples(): List<BatterySample> {
         val raw = prefs.getString(KEY_SAMPLES, null) ?: return emptyList()
@@ -154,5 +170,8 @@ class BatteryAutonomyTracker(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    companion object { private const val KEY_SAMPLES = "samples" }
+    companion object {
+        private const val KEY_SAMPLES = "samples"
+        private const val KEY_ESTIMATE_WINDOW_START = "estimate_window_start"
+    }
 }

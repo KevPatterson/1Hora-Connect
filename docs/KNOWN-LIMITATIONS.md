@@ -13,8 +13,9 @@ Este archivo evita que futuras contribuciones conviertan ausencias de evidencia 
 
 ## Bluetooth
 
-- No se consiguió publicidad BLE identificable ni un enlace ATT/GATT utilizable en las condiciones de búsqueda/captura realizadas. Esto no demuestra que el AUT212 no tenga BLE.
-- No se ha documentado ningún UUID GATT ni característica de escritura. Ver [GATT-MAP.md](GATT-MAP.md).
+- En las capturas previas no se consiguió publicidad BLE identificable ni un enlace ATT/GATT utilizable. Esto no demuestra que el AUT212 no tenga BLE.
+- La app incorpora ahora un inspector BLE/GATT de solo lectura, ejecutado a petición del usuario sobre el dispositivo ya identificado por HFP. Aún no se ha validado físicamente en AUT212; no hay UUID de servicios del modelo confirmados. Ver [GATT-MAP.md](GATT-MAP.md).
+- El inspector consulta únicamente Battery Level estándar (`0x2A19`) si el dispositivo expone Battery Service (`0x180F`) con propiedad READ. Un valor obtenido no se atribuye a L/R/estuche sin otra evidencia.
 - A2DP AAC y HFP mSBC son resultados de las sesiones capturadas, no promesas de negociación universal.
 - El nombre Bluetooth `1HORA-AUT212` no es autenticación criptográfica; un dispositivo emparejado con el mismo nombre podría enviar eventos. El impacto se limita a mostrar un porcentaje o marcar interrupción, sin escrituras.
 

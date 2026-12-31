@@ -12,7 +12,7 @@
 
 1. No enviar escrituras ni comandos propietarios desconocidos al auricular.
 2. No ejecutar OTA sin firmware auténtico, protocolo documentado y recuperación probada.
-3. No escanear BLE ni pedir ubicación; solo se observa un dispositivo ya emparejado y conectado por el usuario.
+3. No escanear advertisements ni buscar dispositivos BLE cercanos, y no pedir ubicación. El inspector GATT solo abre una conexión LE puntual cuando el usuario lo solicita y sobre el BluetoothDevice que el monitor HFP ya identificó como AUT212.
 4. No publicar logs HCI ni bugreports completos.
 5. No persistir direcciones MAC ni identificadores Bluetooth.
 6. No usar APIs ocultas, reflexión ni lectura de HCI desde la app.
@@ -24,7 +24,7 @@
 | Permiso | Uso | Notas |
 |---|---|---|
 | `BLUETOOTH`, `BLUETOOTH_ADMIN` | Android ≤ 11 | `maxSdkVersion="30"` |
-| `BLUETOOTH_CONNECT` | Android 12+ | Permiso de ejecución «Dispositivos cercanos»; necesario para el proxy HFP y los receptores |
+| `BLUETOOTH_CONNECT` | Android 12+ | Permiso de ejecución «Dispositivos cercanos»; necesario para HFP, sus receptores y la conexión GATT puntual iniciada por el usuario |
 | `POST_NOTIFICATIONS` | Android 13+ | Permiso de ejecución para mostrar la notificación del seguimiento |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Servicio opcional | Servicio `exported="false"` |
 | `MODIFY_AUDIO_SETTINGS` | Ecualizador local | Permiso normal de instalación |
@@ -34,6 +34,7 @@ No se declaran `INTERNET`, `ACCESS_NETWORK_STATE`, `BLUETOOTH_SCAN`, `ACCESS_FIN
 ## Protección de receptores y servicio
 
 - Los receptores son dinámicos y se registran con `BLUETOOTH_CONNECT` como permiso requerido del emisor. En Android 13+ se usa `Context.RECEIVER_EXPORTED` porque los broadcasts de Bluetooth provienen de otro UID del sistema; el filtro se limita a acciones concretas.
+- `Aut212GattInspector` solo inicia una conexión GATT temporal con el dispositivo seleccionado a través del HFP ya activo. No realiza `BluetoothLeScanner.startScan`, no solicita `BLUETOOTH_SCAN`, no habilita escrituras ni notificaciones y cierra el cliente GATT al completar/cancelar/fallar.
 - El receptor de eventos AT exige categoría de compañía Apple 76, comando `+IPHONEACCEV`, tipo SET, nombre de dispositivo `1HORA-AUT212` y payload válido (cantidad, tipo y rango 0..9).
 - El nombre Bluetooth no es autenticación criptográfica. Si se amplía a varios dispositivos, la selección debe basarse en un dispositivo emparejado y aprobado por el usuario, no solo en el nombre.
 - El servicio de seguimiento solo se inicia desde una acción explícita de la actividad en primer plano, comprueba `BLUETOOTH_CONNECT` y permisos de notificación, y captura fallos de `startForeground` para detenerse sin dejar estado inconsistente.

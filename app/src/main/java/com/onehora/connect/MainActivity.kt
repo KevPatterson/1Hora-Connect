@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,9 @@ import com.onehora.connect.battery.InterruptionKind
 import com.onehora.connect.battery.SessionIntegrity
 import com.onehora.connect.battery.StartSessionResult
 import com.onehora.connect.bluetooth.Aut212BluetoothMonitor
+import com.onehora.connect.bluetooth.Aut212GattInspector
 import com.onehora.connect.bluetooth.Aut212Status
+import com.onehora.connect.bluetooth.GattInspectionState
 import com.onehora.connect.ui.AppBackdrop
 import com.onehora.connect.ui.AppHeader
 import com.onehora.connect.ui.AppSection
@@ -95,13 +98,35 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val repository = remember { BatteryRepository.get(context.applicationContext) }
     val monitor = remember { Aut212BluetoothMonitor.shared(context.applicationContext) }
     val equalizer = remember { LocalEqualizer.get(context.applicationContext) }
+    val gattInspector = remember { Aut212GattInspector(context.applicationContext) }
+    val earbudFinder = remember { com.onehora.connect.audio.EarbudFinder() }
 
     val status by monitor.status.collectAsStateWithLifecycle()
+    val gattInspection by gattInspector.state.collectAsStateWithLifecycle()
     val sessions by repository.sessions.collectAsStateWithLifecycle()
     val tracking by repository.tracking.collectAsStateWithLifecycle()
     val estimate by repository.estimation.collectAsStateWithLifecycle()
     val eqState by equalizer.state.collectAsStateWithLifecycle()
+    val finderPlaying by earbudFinder.isPlaying.collectAsStateWithLifecycle()
     val reduceMotion = LocalReduceMotion.current
+
+    LaunchedEffect(status.isConnected, gattInspection.isRunning) {
+        if (!status.isConnected && gattInspection.isRunning) {
+            gattInspector.cancel()
+        }
+    }
+    LaunchedEffect(status.isConnected, finderPlaying) {
+        if (!status.isConnected && finderPlaying) {
+            earbudFinder.stop()
+        }
+    }
+
+    DisposableEffect(gattInspector) {
+        onDispose { gattInspector.close() }
+    }
+    DisposableEffect(earbudFinder) {
+        onDispose { earbudFinder.stop() }
+    }
 
     var section by remember { mutableStateOf(AppSection.DEVICE) }
     var hasBluetoothPermission by remember { mutableStateOf(hasBluetoothConnectPermission(context)) }
@@ -301,6 +326,16 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         showToast(if (enabled) "Ecualizador local activado" else "Ecualizador local desactivado")
                                     }
                                 },
+                                onToggleHeadroom = { enabled ->
+                                    if (!equalizer.setHeadroomEnabled(enabled)) {
+                                        showToast("No se pudo aplicar la compensación de headroom")
+                                    } else {
+                                        showToast(
+                                            if (enabled) "Compensación de headroom activada"
+                                            else "Compensación de headroom desactivada"
+                                        )
+                                    }
+                                },
                                 onSelectProfile = { profile ->
                                     if (!equalizer.selectProfile(profile)) {
                                         showToast("No se pudo aplicar el perfil")
@@ -309,6 +344,42 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                 onSetBand = { index, level ->
                                     if (!equalizer.setBandLevel(index, level)) {
                                         showToast("No se pudo aplicar el ajuste")
+                                    }
+                                },
+                                onSavePreset = { name ->
+                                    equalizer.savePreset(name).also { saved ->
+                                        showToast(
+                                            if (saved) "Preset guardado en este teléfono"
+                                            else "No se pudo guardar el preset"
+                                        )
+                                    }
+                                },
+                                onApplySavedPreset = { id ->
+                                    equalizer.applySavedPreset(id).also { applied ->
+                                        showToast(
+                                            if (applied) "Preset aplicado"
+                                            else "No coincide con las bandas disponibles en este teléfono"
+                                        )
+                                    }
+                                },
+                                onDeleteSavedPreset = { id ->
+                                    equalizer.deleteSavedPreset(id).also { deleted ->
+                                        showToast(
+                                            if (deleted) "Preset eliminado"
+                                            else "No se pudo eliminar el preset"
+                                        )
+                                    }
+                                },
+                                isFinderPlaying = finderPlaying,
+                                onToggleFinder = {
+                                    if (finderPlaying) {
+                                        earbudFinder.stop()
+                                        showToast("B?squeda de auriculares detenida")
+                                    } else {
+                                        val started = earbudFinder.start()
+                                        if (!started) {
+                                            showToast("No se pudo iniciar el tono de b?squeda")
+                                        }
                                     }
                                 }
                             )
@@ -326,16 +397,34 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
+                                gattInspection = gattInspection,
+                                onInspectGatt = {
+                                    val device = monitor.connectedDeviceForDiagnostics()
+                                    if (device == null) {
+                                        showToast("Android todavía no identifica un AUT212 conectado por HFP")
+                                    } else if (!gattInspector.inspect(device)) {
+                                        showToast(gattInspector.state.value.message)
+                                    }
+                                },
+                                onCancelGatt = { gattInspector.cancel() },
                                 onCopyDiagnostics = {
                                     copyDiagnostics(
                                         context = context,
                                         status = status,
                                         trackingRunning = tracking.running,
-                                        sessionsCount = sessions.size
+                                        sessionsCount = sessions.size,
+                                        gattInspection = gattInspection
                                     )
-                                    showToast("Diagnóstico copiado")
-                                }
-                            )
+                                    showToast("Diagn?stico copiado")
+                                },
+                                onClearHistory = {
+                                    val cleared = repository.clearHistory()
+                                    if (cleared) {
+                                        showToast("Historial local borrado")
+                                    } else {
+                                        showToast("Finaliza la sesi?n activa antes de borrar el historial")
+                                    }
+                                }                            )
                         }
                     }
                 }
@@ -366,7 +455,8 @@ private fun copyDiagnostics(
     context: Context,
     status: Aut212Status,
     trackingRunning: Boolean,
-    sessionsCount: Int
+    sessionsCount: Int,
+    gattInspection: GattInspectionState
 ) {
     val battery = when (val percent = status.batteryPercent) {
         null -> "No recibida"
@@ -375,17 +465,58 @@ private fun copyDiagnostics(
     val eventTime = status.batteryUpdatedAtMillis?.let {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(it))
     } ?: "Ninguno"
+    @Suppress("DEPRECATION")
+    val appVersion = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconocida"
+    }.getOrDefault("desconocida")
+    val gattSummary = when (gattInspection.phase) {
+        com.onehora.connect.bluetooth.GattInspectionPhase.IDLE -> "No examinado"
+        com.onehora.connect.bluetooth.GattInspectionPhase.CONNECTING -> "Conectando"
+        com.onehora.connect.bluetooth.GattInspectionPhase.DISCOVERING -> "Descubriendo servicios"
+        com.onehora.connect.bluetooth.GattInspectionPhase.READING_BATTERY -> "Leyendo Battery Level est?ndar"
+        com.onehora.connect.bluetooth.GattInspectionPhase.READING_DEVICE_INFO -> "Leyendo informaci?n est?ndar del dispositivo"
+        com.onehora.connect.bluetooth.GattInspectionPhase.COMPLETE ->
+            "Completado: ${gattInspection.services.size} servicios, ${gattInspection.batteryReadings.count { it.percent != null }} lecturas de bater?a v?lidas, ${gattInspection.deviceInfoReadings.count { !it.value.isNullOrBlank() }} campos de informaci?n"
+        com.onehora.connect.bluetooth.GattInspectionPhase.ERROR -> "Error: ${gattInspection.message}"
+        com.onehora.connect.bluetooth.GattInspectionPhase.CANCELLED -> "Cancelado"
+    }
+    val batteryGATT = gattInspection.batteryReadings.joinToString(separator = "; ") { reading ->
+        "servicio #${reading.serviceNumber}=${reading.percent?.let { "$it%" } ?: "sin valor v?lido"}"
+    }.ifBlank { "Sin lecturas Battery Level" }
+    val deviceInfoGATT = gattInspection.deviceInfoReadings.joinToString(separator = "; ") { reading ->
+        "${reading.name} (${reading.uuid})=${reading.value ?: reading.detail}"
+    }.ifBlank { "Sin informaci?n est?ndar del dispositivo" }
+
+    val gattDetails = if (gattInspection.services.isEmpty()) {
+        "Sin lista de servicios disponible."
+    } else {
+        gattInspection.services.joinToString(separator = "\n") { service ->
+            val characteristics = service.characteristics.joinToString(separator = "; ") { characteristic ->
+                "${characteristic.uuid} [${characteristic.properties.joinToString(", ")}]"
+            }
+            "${service.uuid} ${service.name}: $characteristics"
+        }
+    }
+    val batteryGATT = gattInspection.batteryReadings.joinToString(separator = "; ") { reading ->
+        "servicio #${reading.serviceNumber}=${reading.percent?.let { "$it%" } ?: "sin valor válido"}"
+    }.ifBlank { "Sin lecturas Battery Level" }
+
     val report = """
         Diagnóstico de 1Hora Connect
-        App: 0.1.0
+        App: $appVersion
+        Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
         Dispositivo: ${status.deviceName ?: "1HORA-AUT212"}
-        Conectado: $status.isConnected
+        Conectado por HFP: ${status.isConnected}
         Batería HFP: $battery
         Último evento HFP: $eventTime
         Seguimiento en segundo plano activo: $trackingRunning
         Sesiones guardadas: $sessionsCount
-        Evidencia: capturas HCI del Samsung Galaxy S24 FE
-        Privacidad: direcciones Bluetooth excluidas
+        Inspección BLE/GATT: $gattSummary
+        Battery Level GATT: $batteryGATT
+        Informaci?n del dispositivo GATT: $deviceInfoGATT
+        Servicios GATT:
+        $gattDetails
+        Privacidad: sin direcciones MAC, sin identificadores Bluetooth persistidos, sin captura HCI adjunta
     """.trimIndent()
 
     val clipboard = context.getSystemService(ClipboardManager::class.java)

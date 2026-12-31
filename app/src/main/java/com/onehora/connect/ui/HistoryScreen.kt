@@ -93,7 +93,7 @@ internal fun HistoryScreen(sessions: List<BatterySession>) {
             Text(
                 "SESIONES REGISTRADAS (${sorted.size})",
                 color = palette.textTertiary,
-                fontSize = 9.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.6.sp
             )
@@ -150,7 +150,7 @@ private fun TrendPanel(trend: EnduranceTrend, filter: EarbudMode, usableCount: I
             Text(
                 "Autonomía reciente retenida frente a tu línea base personal.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
             Hairline()
@@ -170,7 +170,7 @@ private fun TrendPanel(trend: EnduranceTrend, filter: EarbudMode, usableCount: I
             Text(
                 "Sesiones válidas: $usableCount de 3 mínimas. Cada sesión debe durar al menos 30 minutos, bajar 20 puntos o más y completarse sin interrupciones.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -188,7 +188,7 @@ private fun TrendPanel(trend: EnduranceTrend, filter: EarbudMode, usableCount: I
         Text(
             "La duración de cada sesión se normaliza linealmente a 100 puntos de batería porque el indicador HFP llega en pasos de 10. Es una referencia de autonomía, no capacidad química ni SOH.",
             color = palette.textSecondary,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 15.sp
         )
     }
@@ -214,7 +214,7 @@ private fun RowScope.FilterChip(label: String, selected: Boolean, onClick: () ->
         Text(
             label,
             color = if (selected) palette.accentStrong else palette.textSecondary,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -263,7 +263,7 @@ private fun SessionCard(session: BatterySession) {
                 Text(
                     "Modo ${modeLabel(session.mode)}",
                     color = palette.textSecondary,
-                    fontSize = 10.sp
+                    fontSize = 12.sp
                 )
             }
             Spacer(Modifier.size(10.dp))
@@ -274,7 +274,7 @@ private fun SessionCard(session: BatterySession) {
             MiniMetric("BATERÍA", batteryText)
             MiniMetric("AUTONOMÍA EST.", formatMinutes(session.estimatedFullRuntimeMinutes))
         }
-        Text(detail, color = palette.textSecondary, fontSize = 10.sp, lineHeight = 15.sp)
+        Text(detail, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 15.sp)
     }
 }
 
@@ -297,7 +297,7 @@ private fun EmptySessionsPanel() {
         Text(
             "Para uso prolongado en segundo plano, activa el seguimiento continuo desde Dispositivo.",
             color = palette.textTertiary,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 15.sp,
             textAlign = TextAlign.Start
         )

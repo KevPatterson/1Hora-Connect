@@ -30,7 +30,13 @@ Las frecuencias centrales reales no se inventan: se leen de `Equalizer.getCenter
 - Si el sistema no expone el efecto, no hay bandas o el rango es inválido, el estado queda como no disponible con un motivo visible y un botón «Reintentar». No se simula un ecualizador que no se puede aplicar.
 - Al activar o desactivar el efecto se guarda la preferencia y se aplica `effect.enabled`.
 - Cambiar de perfil aplica la curva a todas las bandas y guarda el perfil. Mover una banda cambia el perfil a `MANUAL` y guarda los niveles personalizados.
+- Los perfiles `BASS`, `VOCAL` y `BRIGHT` son curvas genéricas calculadas a partir de frecuencias centrales y no están basados en una medición de respuesta acústica del AUT212. No se presentan como AutoEQ del modelo.
+- La compensación opcional de headroom calcula el mayor realce positivo solicitado y resta esa cantidad a todas las bandas antes de aplicarlas. La UI conserva los niveles solicitados para edición, muestra la atenuación preventiva y permite desactivar la compensación.
+- La compensación de headroom no es un limitador dinámico ni garantiza ausencia absoluta de clipping. El rango mínimo que informe el efecto Android puede limitar la atenuación de alguna banda.
 - Los ajustes se guardan en `SharedPreferences` privadas (`local_equalizer_v1`), sin copia en la nube y sin salir del teléfono.
+- Se pueden guardar hasta 20 presets personalizados con nombre. Cada preset conserva las frecuencias centrales y niveles que Android expuso al guardarlo; al aplicarlo se exige una coincidencia exacta de frecuencias y cantidad de bandas. No se remuestrea ni se inventa una correspondencia cuando la topología del efecto cambia.
+- Los presets del usuario no están asociados al firmware ni se envían a los auriculares. Pueden reemplazarse por nombre (sin distinguir mayúsculas/minúsculas) y eliminarse desde la pantalla Sonido.
+- La UI presenta los niveles en dB (100 mB = 1 dB); internamente se conservan los milibeles que utiliza la API Android.
 
 ### Permiso
 
@@ -52,5 +58,5 @@ Las frecuencias centrales reales no se inventan: se leen de `Equalizer.getCenter
 
 ## Pruebas
 
-- Unitarias: `EqCurvesTest` cubre perfil plano, graves, brillo, voz y límites del rango del dispositivo.
+- Unitarias: `EqCurvesTest` cubre perfil plano, graves, brillo, voz, límites del rango y compensación de headroom.
 - En dispositivo (pendiente de ejecución real): activar/desactivar con música en los AUT212, cambiar perfiles, mover bandas, reiniciar la app y comprobar persistencia, y verificar si el efecto afecta la salida Bluetooth en One UI. Si no la afecta, la UI debe seguir describiéndolo como ecualizador local del teléfono y no atribuirlo al auricular.

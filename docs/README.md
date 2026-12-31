@@ -19,7 +19,7 @@ Esta documentación recoge la investigación, las evidencias obtenidas, las deci
 13. [Ingeniería inversa](REVERSE-ENGINEERING.md) — metodología y niveles de evidencia.
 14. [Hallazgos de hardware](HARDWARE.md) — modelo, chipset asociado y comportamiento observado.
 15. [Protocolo Bluetooth](BLUETOOTH-PROTOCOL.md) — perfiles, eventos HFP, batería, codecs y AVRCP.
-16. [Mapa GATT](GATT-MAP.md) — servicios BLE no identificados y límites de las capturas.
+16. [Mapa GATT y diagnóstico](GATT-MAP.md) — evidencia previa, inspector de solo lectura y validación física pendiente.
 17. [Decisiones técnicas](DECISIONS.md) — qué se decidió y por qué.
 18. [Referencias Android](API-REFERENCES.md) — documentación pública y código AOSP utilizado.
 19. [Referencia Sony Sound Connect](REFERENCE-APP.md) — estándar mínimo de experiencia.
@@ -31,7 +31,7 @@ Esta documentación recoge la investigación, las evidencias obtenidas, las deci
 
 ## Estado general
 
-La versión integrada en `main` consolida la lectura de batería HFP, la autonomía con sesiones explícitas, el seguimiento en segundo plano opcional, un ecualizador local de Android y una interfaz premium con tema claro y oscuro. La recepción del broadcast por una app de terceros, el servicio en segundo plano y el efecto audible del ecualizador siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI. En la auditoría del 30 de diciembre de 2026 se compiló el proyecto, pasaron las 32 pruebas unitarias y `lintDebug` quedó sin hallazgos; no había dispositivo ADB conectado, por lo que el APK no se instaló. El detalle está en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada).
+La rama de mejora añade un inspector GATT de solo lectura a petición del usuario, mayor trazabilidad de la antigüedad HFP, una ventana de estimación que no cruza desconexiones y compensación opcional de headroom en el ecualizador local. Estos cambios están en revisión y no deben atribuirse a `main` hasta fusionar el PR. La recepción del broadcast por una app de terceros, el servicio en segundo plano y el efecto audible del ecualizador siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI. En la auditoría del 30 de diciembre de 2026 se compiló el proyecto, pasaron las 32 pruebas unitarias y `lintDebug` quedó sin hallazgos; no había dispositivo ADB conectado, por lo que el APK no se instaló. El detalle está en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada).
 
 Los documentos distinguen explícitamente entre:
 - **Observado:** aparece directamente en una captura o prueba reproducible.

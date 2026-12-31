@@ -52,9 +52,24 @@
 
 ## Fase 6 — Investigación de protocolo propietario (futura)
 
-- [ ] Identificar canales BLE/GATT o vendor HFP en capturas nuevas, si existen.
-- [ ] Registrar evidencia exacta, UUID, framing y respuestas.
+- [x] Incorporar inspector GATT explícito de solo lectura, limitado al AUT212 identificado por HFP.
+- [x] Enumerar servicios y características BLE/GATT y mostrar propiedades sin escribir ni activar notificaciones.
+- [x] Probar únicamente Battery Service `0x180F` / Battery Level `0x2A19` si aparece y es legible.
+- [x] Añadir cancelación, timeout, cierre del GATT y tests del formateador/validador estándar.
+- [ ] Ejecutar el inspector en Galaxy S24 FE con AUT212 y guardar la evidencia de los servicios realmente expuestos.
+- [ ] Registrar UUID, propiedades y valores observados, distinguiendo evidencia de hipótesis.
 - [ ] Sin escrituras, OTA, ANC ni comandos gaming hasta verificar protocolo y recuperación.
+
+## Fase 7 — Calidad de datos y ecualización
+
+- [x] Romper la ventana de muestras del estimador en una desconexión HFP para no calcular una tasa de descarga atravesando un intervalo sin telemetría; conservar el historial de sesiones.
+- [x] Mostrar la antigüedad relativa del último informe HFP, diferenciando un valor recibido previamente de una lectura instantánea.
+- [x] Añadir compensación opcional de headroom al EQ local, persistente y con límites del efecto Android.
+- [x] Aclarar que los perfiles incluidos son curvas genéricas y no una calibración AutoEQ medida del AUT212.
+- [x] Añadir pruebas unitarias de formato de antigüedad, headroom y parsing de metadatos GATT.
+- [x] Permitir guardar hasta 20 presets EQ locales con nombre, aplicarlos y eliminarlos.
+- [x] Validar la compatibilidad de un preset por frecuencias centrales y cantidad de bandas antes de aplicarlo.
+- [ ] Verificar auditivamente el headroom y el efecto EQ en Galaxy S24 FE / One UI.
 
 ## Criterios de aceptación de batería y sesiones
 
