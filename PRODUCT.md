@@ -29,6 +29,6 @@ Operate. The user enters to check status or perform a task, not to browse conten
 - Prefer performance and clarity over visual spectacle.
 
 ## Source of truth
-Read design.md before changing UI. Follow both installed skills:
+Read DESIGN.md before changing UI. Follow both installed skills:
 - .opencode/skills/apple-design/SKILL.md for design principles, foundations, and cross-platform critique; do not port iOS UI conventions.
 - .opencode/skills/impeccable/SKILL.md and reference/android.md for native Android design workflow and audit.
