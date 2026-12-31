@@ -311,7 +311,8 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                             "Sesión guardada como ${integrityLabel(ended.integrity).lowercase()}; no cuenta para la tendencia"
                                         )
                                     }
-                                }                                isFinderPlaying = finderPlaying,
+                                },
+                                isFinderPlaying = finderPlaying,
                                 onToggleFinder = {
                                     if (finderPlaying) {
                                         earbudFinder.stop()
