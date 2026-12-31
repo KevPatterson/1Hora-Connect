@@ -1,118 +1,103 @@
-# Autonomía, duración y tendencia de batería
+# Autonomía, sesiones y tendencia de batería
 
-## Objetivo
+## Tres conceptos que no se mezclan
 
-1Hora Connect debe ayudar a entender cuánto dura la batería de los AUT212 en condiciones reales y detectar cambios de autonomía a lo largo del tiempo. La función se divide en tres conceptos que no deben confundirse:
+1. **Autonomía restante estimada:** proyección basada en la tasa de descarga observada en las últimas horas.
+2. **Duración real de una sesión:** tiempo entre el inicio y el fin de una sesión declarada por el usuario, con su porcentaje inicial y final.
+3. **Tendencia de autonomía:** comparación de sesiones completas y comparables a lo largo del tiempo. Es un indicador de comportamiento; **no es salud química de la batería (SOH)** y la app nunca la etiqueta así.
 
-1. **Autonomía restante estimada:** proyección basada en la tasa de descarga observada en una sesión.
-2. **Duración real de uso:** tiempo medido entre el inicio y el final de una sesión comparable.
-3. **Tendencia de conservación de autonomía:** comparación de sesiones completas a lo largo de semanas o meses. Es un indicador de comportamiento, no una medición electroquímica de SOH.
+## Evidencia HFP disponible
 
-## Evidencia AUT212 disponible
+Las capturas del Galaxy S24 FE muestran `AT+IPHONEACCEV=1,1,N`:
 
-Las capturas HCI del Galaxy S24 FE han demostrado el mensaje HFP `AT+IPHONEACCEV=1,1,N` enviado por el auricular al teléfono:
+- `N=9` → 100 %, observado en capturas iniciales.
+- `N=8` → 90 %, observado con el auricular derecho solo y contrastado con Ajustes Bluetooth de Samsung.
 
-- `N=9` → 100 %, observado en las primeras capturas.
-- `N=8` → 90 %, observado en la prueba del auricular derecho; el usuario confirmó que Samsung Settings mostraba 90 %.
+Android/AOSP convierte el indicador 0..9 en `(N + 1) * 10` (10..100 %). La escala tiene pasos de 10 puntos; el mensaje HFP no incluye lado (izquierdo/derecho) ni capacidad en mAh, ciclos, temperatura o resistencia interna. La batería del estuche no se ha observado.
 
-Android/AOSP transforma el indicador discreto 0..9 en porcentajes 10..100. La escala tiene pasos de aproximadamente diez puntos, por lo que las estimaciones no deben aparentar una precisión superior a la fuente.
+## Estimación de autonomía restante
 
-El usuario confirmó que, al conectar un solo auricular, el porcentaje de Ajustes Bluetooth corresponde al auricular conectado. El mensaje HFP no contiene un campo que identifique izquierda/derecha. Cuando ambos están conectados, la semántica exacta del único indicador reportado aún no está caracterizada por separado.
+`BatteryAutonomyCalculator.estimate(samples, nowMillis)`:
 
-## Implementación actual
+1. Usa muestras de las últimas 12 horas, ordenadas y sin duplicados exactos.
+2. Si hubo un ascenso de porcentaje (carga), descarta todo lo anterior al último ascenso para no mezclar carga y descarga.
+3. Exige al menos dos lecturas separadas 15 minutos o más, caída neta positiva y porcentaje final mayor que 0.
+4. Calcula puntos porcentuales por hora y proyecta `porcentaje actual / tasa * 60` minutos.
+5. Si no hay base suficiente devuelve `Confidence.INSUFFICIENT` y no muestra tiempo.
 
-### Persistencia local
+Confianza de la estimación: `LOW` con caída medible; `MODERATE` con 4 o más lecturas y al menos 1 hora; `GOOD` con 6 o más lecturas y al menos 2 horas. Es una tasa lineal simple que no compensa volumen, códec, llamadas, temperatura ni uso mono/estéreo.
 
-`BatteryAutonomyTracker` guarda muestras de porcentaje y timestamp en SharedPreferences privadas de la aplicación:
+`BatteryAutonomyTracker` guarda como máximo 500 muestras de los últimos 30 días en `SharedPreferences` privadas (`battery_autonomy_v1`): solo porcentaje y timestamp, sin direcciones MAC.
 
-- No guarda dirección MAC ni identificadores Bluetooth.
-- Mantiene como máximo 500 muestras y 30 días.
-- Descarta porcentajes fuera de 0..100 y timestamps no crecientes.
-- Evita duplicar lecturas idénticas.
-- Los datos permanecen en el teléfono; no se sincronizan ni se envían a ningún servidor.
+## Sesiones de uso
 
-### Estimación
+Implementadas en `battery/BatterySession.kt`, `SessionLedger.kt`, `SessionCodec.kt` y `BatteryRepository.kt`.
 
-`BatteryAutonomyCalculator.estimate`:
+### Modelo
 
-1. Considera muestras de las últimas 12 horas.
-2. Ordena por timestamp y elimina duplicados.
-3. Exige al menos dos lecturas separadas por 15 minutos.
-4. Calcula la caída neta de porcentaje por hora entre la primera y última muestra.
-5. Si no hay caída medible, devuelve `INSUFFICIENT` y no muestra un tiempo inventado.
-6. Proyecta minutos restantes como porcentaje actual / tasa de descarga.
+Cada `BatterySession` guarda:
 
-Confianza:
-- Insuficiente: datos no válidos, insuficientes o sin descarga medible.
-- Baja: dos o más lecturas con caída medible.
-- Moderada: al menos cuatro lecturas y una hora observada.
-- Buena: al menos seis lecturas y dos horas observadas.
+- `id`: UUID local.
+- `mode`: `LEFT`, `RIGHT` o `BOTH`, **elegido explícitamente por el usuario**. HFP no informa el lado; no se deduce por MAC ni por nombre.
+- `startedAtMillis`, `endedAtMillis`.
+- `startBatteryPercent`, `endBatteryPercent`.
+- `samples`: lista de `(timestampMillis, percent)`.
+- `interruptions`: tipo y momento (`MONITORING_PAUSED`, `SERVICE_STOPPED`, `DEVICE_DISCONNECTED`, `CHARGING_DETECTED`, `PROCESS_RESTART`).
+- `integrity`: `ACTIVE`, `COMPLETE`, `INCOMPLETE` o `INTERRUPTED`.
+- `confidence`: `INSUFFICIENT`, `LOW`, `MODERATE` o `GOOD`.
 
-La versión inicial utiliza una tasa lineal simple. No compensa todavía volumen, códec, llamadas, temperatura, envejecimiento, uso mono/estéreo ni cambios bruscos de carga. Debe interpretarse como estimación aproximada, no como promesa de duración.
+### Inicio, registro y cierre
 
-### Interfaz
+- No se puede iniciar sin una lectura HFP real (`BatteryUnavailable`) ni con otra sesión activa (`AlreadyActive`).
+- Cada cambio real de porcentaje se añade como muestra. Un valor repetido no se duplica. Un ascenso de porcentaje añade `CHARGING_DETECTED`.
+- Las interrupciones se registran una sola vez por tipo.
+- Al finalizar se calcula la caída, la duración y la integridad con `BatterySessionRules.finalizeSession`.
 
-La pantalla Dispositivo incluye una tarjeta «Autonomía inteligente». Hasta disponer de suficientes lecturas, informa que está aprendiendo y muestra cuántas muestras locales se han guardado. Cuando puede calcular una tasa válida, muestra tiempo restante, consumo por hora, número de muestras y nivel de confianza.
+### Reglas de integridad y confianza
+
+- `COMPLETE`: sin interrupciones, caída ≥ 20 puntos, duración ≥ 30 minutos y al menos 2 muestras.
+- `INCOMPLETE`: se cierra sin cumplir esos mínimos.
+- `INTERRUPTED`: tiene alguna interrupción (pausa de monitorización sin servicio, servicio detenido, desconexión, carga detectada o reinicio de proceso).
+- Confianza de una sesión completa: `LOW` por defecto; `MODERATE` con ≥ 60 minutos y caída ≥ 30 puntos; `GOOD` con ≥ 120 minutos y caída ≥ 50 puntos.
+- Solo `COMPLETE` con caída positiva y confianza distinta de `INSUFFICIENT` es `isUsableForTrend`.
+
+### Recuperación tras muerte del proceso
+
+Al arrancar, `BatteryRepository` llama a `SessionLedger.recoverActiveSessions`. Si en disco quedó una sesión `ACTIVE` de un proceso anterior, se marca `PROCESS_RESTART`, se finaliza usando como fin el timestamp de la última muestra observada (no se cuenta el tiempo no observado) y queda `INTERRUPTED`. `SessionLedger` admite como máximo 200 sesiones.
+
+### Persistencia y privacidad
+
+`BatterySessionCodec` usa un formato de líneas versionado (`1`) en `SharedPreferences` privadas (`battery_sessions_v1`). Incluye validación de id, enums, rangos de porcentaje, timestamps, contadores máximos (5000 muestras, 100 interrupciones) y descarte seguro de contenido corrupto. No se guardan direcciones MAC, nombres de dispositivo ni identificadores de red. El códec es Kotlin puro para poder probarse en JVM.
+
+## Tendencia de autonomía
+
+`BatteryAutonomyCalculator.enduranceTrend(runtimes)` recibe duraciones ya ordenadas de la más antigua a la más reciente:
+
+- Ignora valores ≤ 0 y exige al menos 3 sesiones.
+- Toma como línea base el primer tercio (las sesiones más antiguas) y como reciente el último tercio (las más nuevas), con `max(1, n/3)` sesiones por grupo.
+- Calcula `retainedPercent = reciente / líneaBase * 100`, limitado a 0..200.
+- Confianza `LOW` con 3–7 sesiones y `MODERATE` con 8 o más; nunca `GOOD` en la tendencia.
+
+`sessionEnduranceTrend(sessions, mode)` filtra por modo, usa solo sesiones `isUsableForTrend`, ordena por `startedAtMillis` y normaliza cada una a 100 puntos de batería: `duración / caída * 100`. Es una extrapolación lineal de autonomía, no una capacidad medida.
+
+En la pantalla Historial se elige modo (Izquierdo / Derecho / Ambos). Mientras no hay 3 sesiones válidas se muestra un estado de aprendizaje con el progreso (0–3); con tendencia se muestran línea base, reciente, porcentaje retenido, sesiones válidas y confianza. Las sesiones incompletas o interrumpidas se listan con su motivo pero no alimentan la tendencia.
 
 ## Seguimiento en segundo plano
 
-Se añadió `BatteryTrackingService`, un foreground service Android de tipo `connectedDevice`, activable por el usuario desde la tarjeta «Registrar batería en segundo plano».
+`BatteryTrackingService` es un foreground service de tipo `connectedDevice`:
 
-- Android mantiene una notificación persistente mientras el seguimiento está activo.
-- El servicio mantiene abierto el monitor HFP y persiste lecturas válidas mediante `BatteryAutonomyTracker`.
-- El usuario puede detenerlo desde la misma tarjeta.
-- El servicio usa `START_STICKY` para permitir que Android lo recree tras una terminación de proceso; esto no garantiza ejecución ininterrumpida y el usuario puede detenerlo desde el sistema.
-- La aplicación no solicita ubicación ni escanea BLE.
-- El seguimiento puede aumentar el consumo energético del teléfono.
-- La entrega del broadcast HFP a este servicio sigue pendiente de prueba real en One UI. El servicio no demuestra por sí mismo que el fabricante permita la entrega en segundo plano.
-- Android puede restringir o detener servicios por ahorro de batería, políticas del fabricante o intervención del usuario. Los huecos de observación no deben interpolarse como si fueran datos reales.
+- Se inicia solo por acción del usuario desde Dispositivo, con confirmación al detenerlo.
+- En Android 13+ exige `POST_NOTIFICATIONS` concedido para poder mostrar la notificación; si se deniega, no se inicia y se explica en pantalla.
+- Muestra notificación persistente con icono propio y acción «Detener», y abre la app al pulsarla.
+- Mantiene el monitor HFP compartido; las lecturas las registra el recolector único de `OneHoraApplication`, no el servicio.
+- `START_STICKY` permite que Android lo recree tras una muerte de proceso; no garantiza ejecución ininterrumpida.
+- Al detenerse sin otro cliente del monitor, marca `SERVICE_STOPPED` en la sesión activa si existe.
 
-La pantalla todavía mantiene su monitor de primer plano para presentar el estado en vivo; el servicio de seguimiento persistente es opt-in y escribe las lecturas observadas en el mismo almacén local.
+Limitaciones honestas: la entrega del broadcast HFP en segundo plano por One UI sigue pendiente de prueba real en el Galaxy S24 FE; el ahorro de energía del fabricante puede pausar el servicio; los huecos de observación no se interpolan.
 
-## Duración real e historial de sesiones: siguiente etapa
+## Pruebas unitarias
 
-Para medir duración completa de forma fiable se necesita detectar inicio y fin de sesión y registrar, como mínimo:
-- instante de inicio y final;
-- porcentaje inicial y final, si se recibió;
-- modo de uso declarado: izquierdo solo, derecho solo o ambos;
-- si la sesión estuvo monitorizada continuamente;
-- interrupciones, llamadas y periodos de carga.
-
-La aplicación actual todavía no captura ciclos completos de descarga ni mide tiempo de reproducción de forma continua. No debe mostrar un histórico de autonomía real hasta implementar y validar ese ciclo.
-
-## Identificación individual y modo ambos
-
-- **Auricular izquierdo o derecho por separado:** el usuario puede realizar sesiones mono, pero el protocolo no etiqueta el lado. Una futura opción de perfil manual puede registrar qué auricular se está probando; no debe deducirse por MAC o nombre porque las capturas muestran la misma identidad Bluetooth lógica.
-- **Ambos auriculares:** se puede medir la duración de una sesión estéreo como escenario de uso, pero no se deben inventar porcentajes individuales si HFP solo entrega un indicador.
-- **Estuche:** no se ha encontrado telemetría verificable del estuche. No calcular autonomía, salud ni duración del estuche hasta obtener una lectura real.
-
-## Salud / desgaste
-
-No existe una lectura directa de capacidad en mAh, resistencia interna, temperatura de celda ni ciclos de carga expuesta en el protocolo observado. Por tanto, la aplicación no puede medir el SOH químico real.
-
-Una futura métrica válida será «autonomía conservada» o «tendencia de duración», comparando varias sesiones completas realizadas en condiciones similares con una línea base personal. Debe:
-- exigir al menos tres sesiones completas válidas para una primera tendencia;
-- preferir ocho o más sesiones antes de mostrar confianza moderada;
-- comparar sesiones de modo de uso equivalente (mono izquierdo, mono derecho o ambos);
-- excluir sesiones interrumpidas, con datos incompletos o uso muy distinto;
-- explicar que volumen, códec, llamadas, temperatura y hábitos influyen;
-- evitar afirmar «salud 82 %» como SOH de batería.
-
-## Pruebas
-
-Pruebas unitarias cubren:
-- ejemplo 90 % → 70 % en una hora = 20 puntos/h y 3 h 30 min estimadas al 70 %;
-- una sola lectura;
-- ausencia de caída;
-- ventana demasiado corta;
-- tendencia con varias sesiones;
-- rechazo de tendencia con menos de tres sesiones.
-
-## Próximos hitos
-
-1. Validar que One UI entrega el broadcast HFP a una app de terceros.
-2. Medir el comportamiento real de actualizaciones HFP y su granularidad.
-3. Añadir segmentación de sesiones y perfiles de uso mono/estéreo con selección explícita.
-4. Evaluar monitorización en segundo plano mediante foreground service y su coste.
-5. Recopilar suficientes ciclos comparables antes de mostrar tendencia de desgaste.
-6. Investigar por separado el estuche; mantenerlo como no disponible mientras no haya telemetría.
+- `BatteryAutonomyCalculatorTest`: estimación, rechazo sin datos/tiempo/caída, transición de carga, orden cronológico de tendencia (línea base antigua, reciente nueva) y confianza moderada con 8 sesiones.
+- `BatterySessionLedgerTest`: clasificación completa/incompleta/interrumpida, carga, modo obligatorio, recuperación tras reinicio, persistencia, tendencia por modo y rechazo con menos de 3 sesiones comparables.
+- `BatterySessionCodecTest`: ida y vuelta con muestras e interrupciones, campos opcionales ausentes y descarte de contenido corrupto.
+- `IphoneAccevBatteryParserTest`: payloads válidos, límites y malformados.

@@ -1,59 +1,66 @@
 # Plan de pruebas y criterios de aceptación
 
-## 1. Pruebas unitarias
+## 1. Pruebas unitarias JVM
 
-Archivo actual:
-`app/src/test/java/com/onehora/connect/battery/IphoneAccevBatteryParserTest.kt`
+Ubicación: `app/src/test/java/com/onehora/connect/`.
 
-Cobertura prevista/implementada:
-- Payload AUT212 observado `[1,1,9]`.
-- Valores comprobados en AUT212: 8 → 90 % y 9 → 100 %.
-- Límites 0, 4, 8 y 9.
-- Array de cadenas.
-- Payload separado por comas.
-- Tipo de indicador desconocido.
-- Payload vacío, incompleto o fuera de rango.
+| Archivo | Qué cubre |
+|---|---|
+| `battery/IphoneAccevBatteryParserTest.kt` | Payload AUT212 observado `[1,1,9]`, `8 → 90 %` y `9 → 100 %`, límites 0/4/8/9, array de cadenas, payload separado por comas, tipo de indicador desconocido, payload vacío/incompleto/fuera de rango. |
+| `battery/BatteryAutonomyCalculatorTest.kt` | Estimación 90 % → 70 % en una hora = 20 puntos/h y 210 min; rechazo con una lectura, sin caída o ventana < 15 min; no estima a través de una carga; tendencia con 3 o más sesiones (línea base antigua, reciente nueva); `Confidence.MODERATE` desde 8 sesiones. |
+| `battery/BatterySessionLedgerTest.kt` | Clasificación `COMPLETE`/`INCOMPLETE`/`INTERRUPTED`, confianza, autonomía extrapolada, deduplicación de lecturas, carga detectada por ascenso, modo explícito obligatorio, recuperación tras reinicio del proceso sin contar tiempo no observado, persistencia con el códec real y tendencia por modo con mínimo 3 sesiones comparables. |
+| `battery/BatterySessionCodecTest.kt` | Ida y vuelta con muestras e interrupciones, campos opcionales ausentes, descarte de contenido corrupto o versión desconocida. |
+| `audio/EqCurvesTest.kt` | Perfil plano en cero, graves/brillo/voz, y que el resultado nunca sale del rango `[minLevelMb, maxLevelMb]` informado por el dispositivo. |
 
-Compilar el APK debug y ejecutar todas las pruebas unitarias desde la raíz del repositorio:
+Las pruebas usan lógica pura de Kotlin (calculadora, reglas de sesión, libro con persistencia en memoria, códec y curvas). No necesitan emulador ni teléfono. `BatterySessionCodec` no depende de Android; `SharedPreferencesSessionPersistence` sí y no se prueba en JVM.
 
-\`\`\`powershell
-.\scripts\build-debug.ps1
-\`\`\`
+### Comandos
 
-Si Gradle 8.9 ya está instalado, las tareas también se pueden ejecutar por separado:
+Desde la raíz del repositorio en Windows, con JDK 17, Gradle 8.9 y SDK 35:
 
-\`\`\`powershell
-gradle testDebugUnitTest
-gradle assembleDebug
-\`\`\`
+```powershell
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat assembleDebug
+.\gradlew.bat lintDebug
+```
 
-## 2. Compilación
+Si el wrapper no existe en el checkout, usar Gradle 8.9 instalado localmente:
 
-Requisitos:
-- JDK 17.
-- Android SDK Platform 35.
-- Gradle 8.9 / AGP 8.7.3.
+```powershell
+gradle testDebugUnitTest assembleDebug
+```
 
-El APK se genera en:
-\`app/build/outputs/apk/debug/app-debug.apk\`
+El APK debug se genera en `app/build/outputs/apk/debug/app-debug.apk`.
 
-## 3. Validación en Samsung Galaxy S24 FE
+### Estado de ejecución en esta auditoría
+
+El 30 de diciembre de 2026, con JDK 17, Gradle 8.9, AGP 8.7.3 y SDK 35:
+
+- `testDebugUnitTest`: 32 pruebas ejecutadas, 32 correctas, 0 fallos, 0 errores, 0 omitidas (5 en `EqCurvesTest`, 9 en `BatteryAutonomyCalculatorTest`, 3 en `BatterySessionCodecTest`, 9 en `BatterySessionLedgerTest`, 6 en `IphoneAccevBatteryParserTest`).
+- `assembleDebug`: correcto. APK en `app/build/outputs/apk/debug/app-debug.apk` (9 734 130 bytes), firmado con certificado debug (v2), verificado con `apksigner` y `aapt2`.
+- `lintDebug`: `No issues found.` (0 errores, 0 advertencias).
+- `assembleRelease`: correcto; genera `app-release-unsigned.apk`, sin firmar y no instalable.
+- ADB: sin dispositivos conectados; **no se instaló el APK ni se ejecutó ninguna prueba de la sección 2 en adelante en el Galaxy S24 FE**.
+
+El detalle completo, los comandos y las correcciones están en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada). Las secciones 2 a 6 de este plan siguen pendientes de ejecución en hardware real.
+
+## 2. Validación en Samsung Galaxy S24 FE
 
 | Caso | Procedimiento | Resultado esperado |
 |---|---|---|
-| Permiso inicial | Instalar y abrir app | Solicita `BLUETOOTH_CONNECT` |
-| Permiso denegado | Rechazar permiso | Explica por qué no puede leer Bluetooth |
-| Sin auriculares | Abrir app sin AUT212 conectado | Estado desconectado, sin porcentaje |
-| Conexión previa | Conectar los AUT212 antes de abrir app | Perfil HFP detectado |
-| Evento batería | Abrir app y reconectar auriculares | Se recibe broadcast y aparece porcentaje |
-| Izquierdo solo | Guardar derecho en estuche y conectar izquierdo | Lectura del auricular activo, contrastada con Ajustes Samsung |
-| Derecho solo | Guardar izquierdo en estuche y conectar derecho | Lectura del auricular activo, contrastada con Ajustes Samsung |
-| Desconexión | Apagar/guardar auriculares | Limpia porcentaje anterior |
-| Evento de otro dispositivo | Conectar auricular que no sea AUT212 | No actualiza el estado AUT212 |
-| App en segundo plano | Salir de la actividad | Monitor detiene receptores en esta fase |
-| Diagnóstico | Usar copiar diagnóstico | Texto copiado sin direcciones MAC |
+| Instalación | `adb install -r app-debug.apk` | Instalación confirmada por ADB; icono y nombre «1Hora Connect» |
+| Permiso Bluetooth | Primer uso | Diálogo de «Dispositivos cercanos» (`BLUETOOTH_CONNECT`) |
+| Permiso denegado | Rechazar permiso | La UI explica que falta permiso; no muestra datos inventados |
+| Sin auriculares | Abrir app sin AUT212 conectado | Estado «SIN CONEXIÓN», sin porcentaje |
+| Conexión previa | Conectar AUT212 antes de abrir | Perfil HFP detectado; estado conectado |
+| Evento batería | Abrir app y reconectar o reiniciar auriculares | Llega broadcast y aparece porcentaje con hora |
+| Izquierdo solo | Guardar derecho, conectar izquierdo | Lectura del auricular activo, contrastada con Ajustes Samsung |
+| Derecho solo | Guardar izquierdo, conectar derecho | Lectura del auricular activo, contrastada con Ajustes Samsung |
+| Otro dispositivo | Conectar auricular con otro nombre | No actualiza el estado AUT212 |
+| Desconexión | Apagar o guardar auriculares | Estado desconectado; se marca interrupción en sesión activa |
+| Diagnóstico | Copiar diagnóstico | Texto sin direcciones MAC |
 
-### Prueba de batería derecha al 90 % (ejecutada)
+### Prueba de batería derecha al 90 % (captura previa)
 
 - El derecho fue el único auricular fuera del estuche.
 - Ajustes Bluetooth de Samsung mostró 90 %.
@@ -61,56 +68,72 @@ El APK se genera en:
 - BTSnoop flags=1 indica controlador → host.
 - Resultado esperado del parser: raw 8 → 90 %.
 
-Esta prueba valida el segundo punto real de la escala con el hardware. No valida aún que una aplicación Android de terceros reciba el broadcast HFP en One UI.
+Esta prueba valida el segundo punto real de la escala con el hardware. **No valida** que una app Android de terceros reciba el broadcast HFP en One UI.
 
 ### Validación crítica del broadcast
 
 Las capturas HCI prueban que el auricular emite el mensaje. No prueban que una app de terceros reciba el broadcast Android. La aceptación requiere instalar el APK en el Samsung, abrir la app y reconectar el auricular mientras el receptor está registrado.
 
 Si no llega:
-1. Verificar acción, categoría Apple Company ID 76 y extras en la versión del stack.
-2. Revisar permisos del receiver y restricciones del fabricante.
-3. Capturar logcat de la app y del servicio Bluetooth.
-4. No recurrir inmediatamente a APIs ocultas ni a leer HCI como solución de producción.
+1. Verificar acción, categoría Apple Company ID 76 y extras (`Object[]`) en la versión del stack.
+2. Revisar permiso `BLUETOOTH_CONNECT`, permiso emisor del receptor y restricciones de One UI.
+3. Capturar `adb logcat` de la app y del servicio Bluetooth; no publicar capturas con datos personales.
+4. No recurrir a APIs ocultas ni a leer HCI como solución de producción.
 5. Registrar el resultado exacto para decidir una alternativa soportada.
 
-## 4. Pruebas de autonomía y tendencia
+## 3. Sesiones de autonomía e historial
 
-Archivo: `app/src/test/java/com/onehora/connect/battery/BatteryAutonomyCalculatorTest.kt`.
+1. Sin lectura HFP actual, el botón «Iniciar sesión» está deshabilitado y explica el motivo.
+2. Con lectura (por ejemplo 100 %), elegir modo «Ambos» o un lado explícito e iniciar. La tarjeta muestra «EN CURSO», modo, duración y lecturas.
+3. No debe poder iniciarse una segunda sesión simultánea.
+4. Dejar los auriculares en uso con la app abierta (o seguimiento activo) hasta que el indicador baje de 100 a 80 o menos. Debe registrarse una muestra por cambio real de porcentaje, sin duplicados.
+5. Si el porcentaje sube (carga), la sesión debe marcarse con interrupción «Carga detectada» y no contar para la tendencia.
+6. Finalizar la sesión con el diálogo de confirmación. Resultado según reglas:
+   - `COMPLETE` solo si duró ≥ 30 min, bajó ≥ 20 puntos, hay ≥ 2 muestras y no hubo interrupciones.
+   - `INCOMPLETE` si no cumple mínimos sin interrupciones.
+   - `INTERRUPTED` si hubo pausa sin servicio, servicio detenido, desconexión, carga o reinicio de proceso.
+7. En Historial, la tendencia aparece solo con 3 sesiones `COMPLETE` del mismo modo. La etiqueta debe decir autonomía, no SOH.
+8. Matar el proceso (Ajustes > Aplicaciones > Forzar detención) con una sesión activa y reabrir: la sesión debe aparecer como interrumpida por «Reinicio del proceso» y su fin debe ser la última muestra observada, no la hora de reapertura.
+9. Girar el teléfono con una sesión abierta: no debe marcarse interrupción por la rotación.
+10. Pausar la app (Inicio) sin seguimiento activo durante unos minutos: debe marcarse «App en segundo plano sin servicio» en la sesión activa.
 
-- 90 % → 70 % en una hora produce una tasa de 20 puntos/h y 210 minutos restantes.
-- No calcula con una sola lectura, sin caída o una ventana inferior a 15 minutos.
-- La tendencia de autonomía conservada requiere al menos tres sesiones completas; no equivale a SOH químico.
-- En el teléfono, permitir que se registren varios cambios reales de batería. Verificar que la tarjeta permanece en «Aprendiendo» hasta que haya una caída medible.
-- Activar «Registrar batería en segundo plano» y comprobar la notificación persistente de Android.
-- Cambiar a otra aplicación durante al menos 30 minutos con los AUT212 conectados y en uso; volver y comprobar si se guardaron lecturas HFP.
-- Detener el seguimiento desde la tarjeta y verificar que desaparece la notificación.
-- Repetir con Bluetooth apagado y auriculares desconectados: no debe inventar porcentajes ni autonomía.
-- Probar el comportamiento con el ahorro de batería de One UI activado y documentar pausas/restricciones.
-- El foreground service no garantiza que One UI entregue el broadcast HFP en segundo plano; la aceptación requiere prueba real en el Galaxy S24 FE.
+## 4. Seguimiento en segundo plano (foreground service)
 
-## 5. Validación de UI
+1. En Android 13+ (One UI 7), sin permiso de notificaciones, pulsar «Activar seguimiento»: debe pedir `POST_NOTIFICATIONS`; si se deniega, no se inicia y se avisa.
+2. Con permiso concedido, activar: debe aparecer una notificación persistente con icono propio, título «Seguimiento de batería activo» y acción «Detener».
+3. Pulsar la notificación: abre `MainActivity`.
+4. Pulsar «Detener» en la notificación: el servicio se detiene, la notificación desaparece y la UI muestra «PAUSADO».
+5. Detener desde la app (con confirmación): mismo resultado.
+6. Salir a otra aplicación 30 minutos o más con los AUT212 en uso: comprobar si se guardan lecturas y si la notificación permanece. Si One UI mata o pausa el servicio, documentarlo como limitación real.
+7. Con Bluetooth apagado o auriculares desconectados: no debe inventar porcentajes ni autonomía.
+8. Rotar o recrear la actividad con el servicio activo: no debe duplicarse el monitor ni mostrar interrupción.
+9. Comprobar en `adb shell dumpsys activity services com.onehora.connect` que el servicio usa tipo `connectedDevice` y se detiene limpiamente.
 
-- Samsung Galaxy S24 FE en resolución/tamaño real.
-- Orientación vertical.
-- Ajuste de tamaño de fuente del sistema.
-- Tema oscuro y contraste.
-- Barras de estado/navegación y recortes de pantalla.
-- Scroll en pantallas de poca altura.
-- Objetivos táctiles y TalkBack.
-- Estados de permiso, conexión, batería no disponible y evento recibido.
-- Animaciones fluidas y consumo razonable.
+## 5. Ecualizador local
 
-## 5. Pruebas de funciones futuras
+1. Abrir Sonido. Si el efecto no está disponible, debe verse el estado «NO DISPONIBLE» con motivo y botón «Reintentar»; no deben aparecer sliders activos.
+2. Si está disponible: activar, elegir Graves/Voz/Brillo/Plano y mover bandas (pasa a Manual).
+3. Reproducir música en los AUT212 y comprobar si el sonido cambia en el Galaxy S24 FE. Si no cambia por la ruta Bluetooth, registrarlo como limitación de la ruta/efecto local.
+4. Cerrar y reabrir la app: el perfil, el estado y los niveles manuales deben persistir.
+5. La pantalla debe indicar siempre que es un ecualizador local de Android y no del DSP del AUT212.
+6. Desactivar el ecualizador y comprobar que el audio vuelve a sonar sin el efecto.
 
-### Ecualizador
-- Precisar si procesa audio propio o de otras aplicaciones.
-- Medir latencia y compatibilidad de AudioEffect.
-- No anunciar EQ del DSP del AUT212 sin protocolo de escritura demostrado.
+## 6. Tema, accesibilidad y UI
 
-### Modo gaming
-- Medir latencia con una metodología repetible.
-- Identificar un comando de firmware real antes de mostrar un toggle funcional.
+- Tema Automático/Claro/Oscuro desde Sistema; persiste al reiniciar la app.
+- Contraste de texto, botones y estados en ambos temas.
+- Escalado de fuente del sistema (100 %, 125 %, 150 %), TalkBack, objetivos táctiles ≥ 44 dp.
+- Reducir animaciones del sistema (Escala de animación = 0): las transiciones y el anillo deben volverse instantáneos.
+- Recorrer las cuatro secciones con scroll en pantallas de poca altura; sin recortes con barras del sistema o gestos.
+- Estados vacíos en Historial, estados de permiso, sin conexión, ecualizador no disponible y sesión en curso.
+
+## 7. Funciones futuras (no implementadas)
+
+### AVRCP y gestos
+- Diagnóstico de sesión multimedia con APIs públicas; personalización táctil fuera de alcance hasta descubrir un comando soportado.
+
+### ANC / modo ambiente / gaming
+- No disponibles. Requieren protocolo de escritura demostrado y medición reproducible de latencia.
 
 ### Firmware OTA
-- Solo con firmware auténtico, formato verificado, transporte autenticado, validación de integridad, alimentación suficiente y procedimiento de recuperación probado.
+- Solo con firmware auténtico, formato verificado, transporte autenticado, validación de integridad, alimentación suficiente y recuperación probada. Ver [FIRMWARE-OTA.md](FIRMWARE-OTA.md).

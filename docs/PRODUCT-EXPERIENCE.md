@@ -10,63 +10,60 @@ Referencias oficiales:
 
 La interfaz de 1Hora Connect debe igualar o superar la sensación de producto terminado, la claridad, la jerarquía y la calidad de interacción. No debe copiar el logotipo, renders, ilustraciones, textos, iconografía, código ni distribución exacta de Sony.
 
-## Objetivo visual
+## Dirección visual
 
-Crear una app de audio de gama alta, con identidad 1Hora:
-- Estética oscura, tecnológica y sobria.
-- Fondos azul noche/grafito y superficies en capas.
-- Acentos azul eléctrico y cian para información activa.
-- Estados positivos en verde y estados pendientes en ámbar.
-- Tipografía de alta legibilidad y jerarquía clara.
-- Radios amplios, espacios generosos, contraste suficiente y microinteracciones discretas.
-- Render/ilustración original del producto, identificada como ilustrativa hasta disponer de un modelo visual exacto autorizado.
-- Animaciones suaves, sin perjudicar rendimiento, autonomía ni accesibilidad.
-- Diseño mobile-first para pantallas Android pequeñas y grandes.
+- App de audio de gama alta con identidad 1Hora propia.
+- Tema oscuro por defecto (azul noche/grafito, superficies en capas, acentos azul eléctrico y cian, verde para positivo, ámbar para pendiente) y tema claro con contraste equivalente.
+- Tipografía con jerarquía editorial: titulares grandes con tracking negativo, etiquetas de sección en versalitas espaciadas, métricas compactas.
+- Radios amplios, espacios generosos, hairlines en lugar de bordes pesados y sombras discretas.
+- Ilustración vectorial original de los auriculares marcada como «visualización ilustrativa» hasta disponer de un modelo exacto autorizado.
+- Animaciones sutiles: fundido entre secciones, barrido del anillo de batería, pulso del indicador de conexión. Se desactivan si el usuario tiene las animaciones del sistema a cero (`LocalReduceMotion`).
+- Mobile-first para pantallas Android pequeñas y grandes; sin rejillas repetitivas de tarjetas idénticas: se alternan hero, paneles destacados, métricas y listas.
 
-## Estructura de navegación
+## Navegación y contenido
 
 ### Dispositivo
-- Nombre del producto, estado de conexión y representación visual.
-- Batería del auricular conectado, con porcentaje y hora de actualización.
-- Fuente de lectura identificada como HFP.
-- Estado de conexión y perfil observado.
-- Batería del estuche separada y marcada como no disponible hasta verificar telemetría.
-- Acciones/gestos observados, distinguiendo comandos AVRCP de la personalización física que todavía no está implementada.
+- Hero ilustrativo con nombre `1HORA-AUT212` y estado de perfil HFP.
+- Anillo de batería con porcentaje real, hora de actualización y etiqueta «LECTURA REAL» o «SIN LECTURA».
+- Permiso `BLUETOOTH_CONNECT` solicitado con explicación si falta.
+- Sesiones de autonomía: elección explícita de modo (Izquierdo / Derecho / Ambos), inicio y finalización con confirmación, duración en vivo, lecturas y aviso de interrupción.
+- Autonomía restante estimada con confianza y número de lecturas, o estado «APRENDIENDO» honesto.
+- Seguimiento continuo en segundo plano: estado real (ACTIVO / INICIANDO / PAUSADO), explicación del consumo, solicitud de permiso de notificaciones en Android 13+ y confirmación antes de detener.
+- Estado del estuche como «EN ESTUDIO» (sin telemetría verificada).
+- Gestos AVRCP observados (Play 0x44, Pausa 0x46, Siguiente 0x4B, Anterior 0x4C) como evidencia, no como personalización funcional.
 
 ### Sonido
-- Espacio visual para la futura experiencia de ecualización.
-- No presentar sliders ni presets como funcionales hasta implementar un motor real.
-- Diferenciar ecualización local Android de escritura de parámetros al DSP interno.
-- ANC, sonido ambiente y modo gaming deben seguir marcados como no verificados hasta demostrar que AUT212 los soporta y que existe una API/protocolo de control válido.
+- Ecualizador local de Android: interruptor, perfiles (Plano, Graves, Voz, Brillo, Manual), visualización de barras reactiva a los niveles reales y sliders por banda con las frecuencias reales que informa el dispositivo.
+- Si el efecto no está disponible, estado honesto con motivo y botón «Reintentar», sin sliders falsos.
+- Texto explícito de que es procesamiento local del teléfono, no del DSP de los AUT212, y de que puede no aplicarse en todas las rutas Bluetooth.
+- Tarjetas informativas para ANC/ambiente, modo gaming y perfiles en el DSP marcadas como no disponibles o sin protocolo.
+
+### Historial
+- Selector de modo comparable (Izquierdo / Derecho / Ambos).
+- Panel de tendencia: porcentaje de autonomía retenida frente a la línea base personal, línea base, reciente, sesiones válidas y confianza; estado de aprendizaje con progreso 0–3 cuando faltan sesiones.
+- Explicación clara de que es autonomía y no SOH.
+- Lista de sesiones (más recientes primero) con fecha, modo, integridad, duración, batería inicio → fin, autonomía estimada, confianza o interrupciones.
+- Estado vacío con pasos concretos para registrar la primera sesión.
 
 ### Sistema
-- Estado HFP y última lectura de batería.
-- Protocolos vistos en las capturas, etiquetados como hallazgos de investigación, no como telemetría en vivo si no existe esa medición.
-- Diagnóstico exportable sin direcciones MAC ni datos privados del sistema.
-- Información transparente del estado de investigación.
+- Selector de tema Automático / Claro / Oscuro.
+- Estado actual: conexión, perfil HFP, batería y hora, seguimiento, sesiones guardadas.
+- Permiso de notificaciones en Android 13+ con acción para concederlo.
+- Protocolos observados en capturas, incluido BLE/GATT y OTA como no identificados.
+- Nota de privacidad: sin MAC, sin permiso de Internet, sin BLE, sin envío de datos; copias excluidas.
+- Acción real para copiar un diagnóstico técnico sin direcciones MAC.
 
-## UI entregada en la rama
-
-La primera evolución visual incluye:
-- Tema oscuro con paleta noche, azul y cian.
-- Cabecera de marca 1HORA CONNECT y estado de conexión.
-- Hero de dispositivo con arte vectorial original y texto que lo identifica como ilustrativo.
-- Tarjeta de batería con anillo de progreso y fuente HFP.
-- Tarjeta de conexión, estado del estuche y gestos encontrados.
-- Pestañas Dispositivo, Sonido y Sistema.
-- Pantalla de sonido que comunica los límites del ecualizador/DSP sin mostrar controles falsos.
-- Diagnóstico de protocolos y acción real para copiar un informe técnico sin direcciones MAC.
-- Animación de estado y navegación.
-
-Esta es una base de diseño y no el cierre visual. Antes de producción deben hacerse capturas en el Galaxy S24 FE, revisar tamaños de fuente, contraste, áreas táctiles, navegación gestual, recortes, teclado y barras del sistema, además de iterar detalles de acabado.
-
-## Criterios de calidad visual
+## Criterios de calidad
 
 - No mostrar datos que el protocolo no proporciona.
 - No usar el mismo estado visual para funciones activas y experimentales.
 - No mostrar botones que no ejecutan acciones.
 - Jerarquía: dispositivo y batería primero; configuración y diagnóstico después.
-- La pantalla principal debe comunicar el estado en pocos segundos.
-- El porcentaje no debe aparecer como lectura actual hasta recibir un evento válido en la sesión.
-- Mantener una experiencia coherente al desconectar auriculares y al denegar permisos.
-- Verificar escalado del sistema, alto contraste, TalkBack y objetivos táctiles.
+- La pantalla principal comunica el estado en pocos segundos.
+- El porcentaje no aparece como lectura actual hasta recibir un evento HFP válido.
+- Experiencia coherente al desconectar auriculares, denegar permisos, rotar, falta de notificaciones o ecualizador no disponible.
+- Verificar en dispositivo: escalado de fuente, contraste en ambos temas, TalkBack, objetivos táctiles ≥ 44 dp y animaciones reducidas.
+
+## Pendiente de revisión visual real
+
+La UI se ha escrito y revisado estáticamente, pero no se han podido capturar pantallas en el Galaxy S24 FE en esta auditoría si no consta en [AUDIT-REPORT.md](AUDIT-REPORT.md). Antes de producción deben revisarse en pantalla real tamaños de fuente, contraste, áreas táctiles, navegación gestual, recortes y barras del sistema.

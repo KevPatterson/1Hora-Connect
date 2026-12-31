@@ -1,15 +1,15 @@
-# GATT map
+# Mapa GATT
 
-No usable AUT212 ATT/GATT connection or service/characteristic exchange was identified in the supplied HCI sessions.
+No se identificó ninguna conexión ATT/GATT utilizable ni intercambio de servicios o características del AUT212 en las sesiones HCI disponibles.
 
-| Item | Status |
+| Elemento | Estado |
 |---|---|
-| BLE advertisement from AUT212 in tested conditions | Not observed |
-| LE connection to AUT212 | Not established in tested captures |
-| ATT/GATT services | No map available |
-| Characteristic UUIDs | Unknown |
-| Writable proprietary characteristics | None verified |
+| Anuncio BLE del AUT212 en las condiciones probadas | No observado |
+| Conexión LE al AUT212 | No establecida en las capturas probadas |
+| Servicios ATT/GATT | Sin mapa disponible |
+| UUID de características | Desconocidos |
+| Características propietarias escribibles | Ninguna verificada |
 
-This is a capture-limited finding. It does not prove that the earbuds never use BLE or that they have no GATT implementation under another pairing, firmware, or charging-case state.
+Es un hallazgo limitado por las capturas. No demuestra que los auriculares nunca usen BLE ni que carezcan de implementación GATT en otro emparejamiento, firmware o estado del estuche.
 
-Do not perform characteristic writes, service-discovery loops against unrelated devices, or OTA attempts based on guessed UUIDs.
+No realice escrituras de características, bucles de descubrimiento de servicios contra dispositivos no relacionados ni intentos de OTA basados en UUID adivinados.

@@ -1,56 +1,71 @@
 # 1Hora Connect
 
-Android companion app for the 1Hora AUT212 earbuds.
+Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en Kotlin y Jetpack Compose, usa únicamente APIs públicas de Android: no lee tráfico HCI, no escanea BLE, no envía comandos propietarios al auricular y no declara permiso de Internet.
 
-## Implemented in this branch
+## Qué incluye esta rama
 
-- Kotlin + Jetpack Compose Android project scaffold.
-- HFP profile connection monitoring through the public Android Bluetooth API.
-- HFP battery event receiver for the Apple-defined `+IPHONEACCEV` command observed in the AUT212 HCI captures.
-- Payload parser using AOSP's conversion: raw indicator 0..9 maps to 10..100%.
-- Unit tests for valid, malformed and boundary battery payloads.
-- Documentation of observed BR/EDR profiles, AVRCP key codes, battery protocol and current reverse-engineering limits.
+- Monitorización del perfil HFP mediante `BluetoothHeadset` y receptor del broadcast público `ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`.
+- Lectura de batería desde el mensaje HFP `+IPHONEACCEV` observado en las capturas del AUT212, con conversión AOSP (`raw 0..9 → 10..100 %`).
+- Monitor Bluetooth singleton de proceso con conteo de clientes y un único recolector de eventos en `OneHoraApplication`.
+- Repositorio único de batería con estimación de autonomía restante, sesiones de uso con modo explícito (`Izquierdo`, `Derecho`, `Ambos`), integridad, confianza, interrupciones y persistencia local versionada sin direcciones MAC.
+- Tendencia de autonomía por modo comparable, solo con sesiones completas; nunca se presenta como salud química de la batería (SOH).
+- Seguimiento opcional en segundo plano con foreground service de tipo `connectedDevice`, permiso `POST_NOTIFICATIONS` en Android 13+, notificación persistente con acción «Detener» y cumplimiento de Android 13–15.
+- Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesión de audio del teléfono, etiquetado explícitamente como local y separado del DSP interno de los AUT212; estado honesto si el efecto no está disponible.
+- Interfaz premium con cuatro secciones (Dispositivo, Sonido, Historial y Sistema), tema claro/oscuro/automático persistente, animaciones sutiles respetando la escala de animación del sistema, estados vacíos, de error, de permiso y confirmaciones.
+- Pruebas unitarias JVM del parser HFP, la calculadora de autonomía, las reglas y el códec de sesiones, la tendencia por modo y las curvas del ecualizador.
 
-## Validation status
+## Estado de validación
 
-The captures prove that the AUT212 sends `+IPHONEACCEV=1,1,<value>` over HFP. The app listens for Android's public `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT` broadcast. **Reception of this broadcast by a third-party app must still be tested on the Samsung Galaxy S24 FE / One UI.** The implementation uses public SDK APIs, but the full Android build has not yet been run in this environment. Samsung may also change broadcast delivery behavior.
+Las capturas HCI demuestran que el AUT212 emite `AT+IPHONEACCEV=1,1,<valor>` por HFP (raw 9 → 100 %, raw 8 → 90 %). La app escucha el broadcast público de Android.
 
-The app does not read raw HCI traffic, use hidden Bluetooth APIs, scan BLE, or send undocumented commands to the earbuds. No GATT service/characteristic map was identified in the supplied captures. Left/right behavior is based on the user's single-earbud tests and Samsung Bluetooth Settings; the HFP event itself has no left/right field.
+En la auditoría del 30 de diciembre de 2026, con JDK 17, Gradle 8.9 y SDK 35, el proyecto compiló, las 32 pruebas unitarias JVM pasaron (0 fallos), `lintDebug` quedó sin hallazgos y se generó un APK debug firmado y verificado (`app/build/outputs/apk/debug/app-debug.apk`). `assembleRelease` genera un APK sin firmar. No había ningún dispositivo ADB conectado, así que **no se instaló el APK**.
 
-## Build
+**La recepción efectiva de ese broadcast por una app de terceros, el seguimiento en segundo plano y el ecualizador local siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI**; consulte [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md#8-verificación-ejecutada) para conocer exactamente qué se ejecutó y qué no.
 
-Requirements:
-- JDK 17
-- Android SDK Platform 35
-- Android Gradle Plugin 8.7.3 / Gradle 8.9
+El evento `+IPHONEACCEV` no contiene un campo izquierda/derecha; por eso la UI habla de «batería del auricular conectado» y pide al usuario que elija el modo de sesión. La batería del estuche no tiene telemetría verificada y se muestra como «en estudio». No se identificó ningún servicio GATT ni protocolo de escritura de EQ, ANC, modo gaming o firmware.
 
-Open the repository root in Android Studio and sync the Gradle project. On Windows, install JDK 17 and Android SDK Platform 35 (Android Studio > SDK Manager), then run from the repository root:
+## Compilación
+
+Requisitos:
+- JDK 17.
+- Android SDK Platform 35 y Build Tools 35.0.0.
+- Gradle 8.9 con Android Gradle Plugin 8.7.3.
+
+En Windows, con el SDK y JDK instalados, desde la raíz del repositorio:
 
 ```powershell
 .\scripts\build-debug.ps1
 ```
 
-The script downloads Gradle 8.9 into the user's local tools cache, builds the debug APK and runs the unit tests. To run the tasks manually with Gradle 8.9 installed, use `gradle assembleDebug testDebugUnitTest`.
+El script compila el APK debug y ejecuta las pruebas unitarias. Si Gradle 8.9 está instalado y en `PATH`, también se pueden ejecutar las tareas por separado:
 
-The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+```powershell
+gradle testDebugUnitTest assembleDebug lintDebug
+```
 
-## Permissions
+El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`. Las instrucciones completas, incluida la instalación por ADB y el uso de espejos de Maven cuando `dl.google.com` no es accesible, están en [docs/BUILD-AND-INSTALL.md](docs/BUILD-AND-INSTALL.md).
 
-Only `BLUETOOTH_CONNECT` is requested at runtime on Android 12+. The app does not request nearby-device scanning or location permission because it does not scan for devices. It observes an already-paired/connected HFP headset while the app screen is active.
+## Permisos
 
-## Documentation
+- `BLUETOOTH_CONNECT` en tiempo de ejecución (Android 12+): observar el perfil HFP de un auricular ya emparejado y conectado. La app no escanea dispositivos ni pide permiso de ubicación.
+- `POST_NOTIFICATIONS` en Android 13+: mostrar la notificación del seguimiento en segundo plano; solo se pide al activar esa función.
+- `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_CONNECTED_DEVICE`: servicio de seguimiento solicitado por el usuario.
+- `MODIFY_AUDIO_SETTINGS`: ecualizador local de Android.
+- `BLUETOOTH` y `BLUETOOTH_ADMIN` solo hasta Android 11 (`maxSdkVersion=30`).
+- Sin permiso `INTERNET`; sin BLE; sin datos en la nube. Las copias de seguridad y la transferencia entre dispositivos excluyen los datos de la app.
 
-Start with the [documentation index](docs/README.md) for the complete investigation history, design rationale, capture procedure, architecture and test plan.
+## Documentación
 
-- [Research log](docs/RESEARCH-LOG.md)
-- [Premium product experience](docs/PRODUCT-EXPERIENCE.md)
-- [Sony Sound Connect reference](docs/REFERENCE-APP.md)
-- [Hardware findings](docs/HARDWARE.md)
-- [Bluetooth protocol](docs/BLUETOOTH-PROTOCOL.md)
-- [Battery implementation](docs/BATTERY-IMPLEMENTATION.md)
-- [GATT findings](docs/GATT-MAP.md)
-- [Android API references](docs/API-REFERENCES.md)
-- [Implementation plan](docs/IMPLEMENTATION-PLAN.md)
-- [Reverse-engineering method](docs/REVERSE-ENGINEERING.md)
-- [Capture procedure](docs/CAPTURE-PROCEDURE.md)
-- [Known limitations](docs/KNOWN-LIMITATIONS.md)
+Empiece por el [índice de documentación](docs/README.md). Documentos principales:
+
+- [Informe de auditoría](docs/AUDIT-REPORT.md)
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Implementación de batería](docs/BATTERY-IMPLEMENTATION.md)
+- [Autonomía y sesiones](docs/BATTERY-AUTONOMY.md)
+- [Motor de audio](docs/AUDIO-ENGINE.md)
+- [Experiencia de producto](docs/PRODUCT-EXPERIENCE.md)
+- [Seguridad](docs/SECURITY.md)
+- [Pruebas](docs/TESTING.md)
+- [Compilación e instalación](docs/BUILD-AND-INSTALL.md)
+- [Firmware y OTA](docs/FIRMWARE-OTA.md)
+- [Limitaciones conocidas](docs/KNOWN-LIMITATIONS.md)
