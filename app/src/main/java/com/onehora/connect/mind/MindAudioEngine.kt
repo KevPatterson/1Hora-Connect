@@ -132,7 +132,7 @@ class MindAudioEngine private constructor(context: Context) {
         return try {
             val attributes = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
             val format = AudioFormat.Builder()
                 .setSampleRate(SAMPLE_RATE)
