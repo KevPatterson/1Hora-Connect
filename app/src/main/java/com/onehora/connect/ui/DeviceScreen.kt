@@ -68,7 +68,7 @@ internal fun DeviceScreen(
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             SectionEyebrow("MI DISPOSITIVO")
             Text(
-                "Tu sonido.\nBajo control.",
+                "Tus AUT212.\nSin suposiciones.",
                 color = palette.textPrimary,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -76,7 +76,7 @@ internal fun DeviceScreen(
                 letterSpacing = (-1.1).sp
             )
             Text(
-                "Todo lo que sabemos de tus AUT212, en un solo lugar.",
+                "Conexión, batería y autonomía. Sin inventar datos.",
                 color = palette.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
