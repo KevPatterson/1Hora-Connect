@@ -151,7 +151,7 @@ class LocalEqualizer private constructor(context: Context) {
         val restored = runCatching {
             effect.enabled = enabled
             applyLevels(effect, levels, headroomEnabled)
-        }.isSuccess
+        }.getOrDefault(false)
         if (!restored) {
             releaseEffect()
             _state.value = EqState(
