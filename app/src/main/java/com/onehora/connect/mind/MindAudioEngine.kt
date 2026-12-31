@@ -184,7 +184,8 @@ class MindAudioEngine private constructor(context: Context) {
                         AudioManager.AUDIOFOCUS_GAIN -> {
                             focusDuckMultiplier = 1f
                             updateOutputGain()
-                            if (resumeAfterFocusGain) resume()\n                        }
+                            if (resumeAfterFocusGain) resume()
+                        }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                             focusDuckMultiplier = DUCK_MULTIPLIER
                             updateOutputGain()
@@ -235,7 +236,13 @@ class MindAudioEngine private constructor(context: Context) {
                     if (!paused && rendering) {
                         val left = ((mutableState.value.remainingMillis ?: 0L) - 1_000L).coerceAtLeast(0L)
                         mutableState.value = mutableState.value.copy(remainingMillis = left)
-                        sleepFadeMultiplier = if (\n                            activity.mode == MindMode.SLEEP && left <= SLEEP_FADE_OUT_MS\n                        ) {\n                            (left.toFloat() / SLEEP_FADE_OUT_MS).coerceIn(0f, 1f)\n                        } else {\n                            1f\n                        }
+                        sleepFadeMultiplier = if (
+                            activity.mode == MindMode.SLEEP && left <= SLEEP_FADE_OUT_MS
+                        ) {
+                            (left.toFloat() / SLEEP_FADE_OUT_MS).coerceIn(0f, 1f)
+                        } else {
+                            1f
+                        }
                         updateOutputGain()
                         if (left == 0L) stop()
                     }
@@ -256,10 +263,32 @@ class MindAudioEngine private constructor(context: Context) {
         }
     }
 
-    @Synchronized\n    fun pause() {\n        resumeAfterFocusGain = false\n        pauseInternal()\n    }\n\n    @Synchronized\n    private fun pauseForFocusLoss() {\n        if (!rendering || paused) return\n        resumeAfterFocusGain = true\n        pauseInternal()\n    }\n\n    private fun pauseInternal() {\n        if (!rendering || paused) return\n        paused = true\n        runCatching { track?.pause() }\n        mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = true)\n    }
+    @Synchronized
+    fun pause() {
+        resumeAfterFocusGain = false
+        pauseInternal()
+    }
 
     @Synchronized
-    fun resume() {\n        resumeAfterFocusGain = false\n        if (!rendering || !paused) return\n        if (runCatching { track?.play() }.isSuccess) {\n            paused = false
+    private fun pauseForFocusLoss() {
+        if (!rendering || paused) return
+        resumeAfterFocusGain = true
+        pauseInternal()
+    }
+
+    private fun pauseInternal() {
+        if (!rendering || paused) return
+        paused = true
+        runCatching { track?.pause() }
+        mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = true)
+    }
+
+    @Synchronized
+    fun resume() {
+        resumeAfterFocusGain = false
+        if (!rendering || !paused) return
+        if (runCatching { track?.play() }.isSuccess) {
+            paused = false
             mutableState.value = mutableState.value.copy(isPlaying = true, isPaused = false)
         }
     }
