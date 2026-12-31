@@ -29,6 +29,15 @@ class MindAudioCatalogTest {
     }
 
     @Test
+    fun sleepFadeOnlyAppliesToSleepAndReachesSilenceAtTheEnd() {
+        assertEquals(1f, SleepFadeEnvelope.multiplier(MindMode.SLEEP, 60_001L), 0.0001f)
+        assertEquals(0.5f, SleepFadeEnvelope.multiplier(MindMode.SLEEP, 30_000L), 0.0001f)
+        assertEquals(0f, SleepFadeEnvelope.multiplier(MindMode.SLEEP, 0L), 0.0001f)
+        assertEquals(1f, SleepFadeEnvelope.multiplier(MindMode.FOCUS, 30_000L), 0.0001f)
+        assertEquals(1f, SleepFadeEnvelope.multiplier(MindMode.ADHD_FOCUS, 10_000L), 0.0001f)
+    }
+
+    @Test
     fun allSevenNoiseColorsAreSelectable() {
         assertEquals(
             setOf("WHITE", "PINK", "BROWN", "BLUE", "VIOLET", "GRAY", "GREEN"),
