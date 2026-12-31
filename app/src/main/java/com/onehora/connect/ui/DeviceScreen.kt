@@ -1,20 +1,24 @@
+
 package com.onehora.connect.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,20 +34,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.onehora.connect.R
 import com.onehora.connect.battery.AutonomyEstimate
 import com.onehora.connect.battery.BatterySession
 import com.onehora.connect.battery.EarbudMode
 import com.onehora.connect.battery.TrackingStatus
 import com.onehora.connect.bluetooth.Aut212Status
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DeviceScreen(
     status: Aut212Status,
@@ -67,43 +71,24 @@ internal fun DeviceScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            SectionEyebrow("MI DISPOSITIVO")
-            Text(
-                "Tus AUT212.\nSin suposiciones.",
-                color = palette.textPrimary,
-                fontSize = 34.sp,
-                lineHeight = 37.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-1.1).sp
-            )
-            Text(
-                "Conexión, batería y autonomía. Sin inventar datos.",
-                color = palette.textSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
-            )
-        }
-
         DeviceHero(status = status)
         BatteryCard(status = status)
 
         if (!hasPermission) {
             PanelSurface(tint = palette.panelSoft) {
-                SectionEyebrow("PERMISO NECESARIO")
                 Text(
-                    "Activa la conexión con 1Hora Connect",
+                    "Conecta tu AUT212 con 1Hora Connect",
                     color = palette.textPrimary,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp
+                    fontSize = 17.sp
                 )
                 Text(
-                    "Necesitamos permiso de Dispositivos cercanos para detectar el perfil HFP y recibir la batería.",
+                    "Android necesita el permiso de Dispositivos cercanos para detectar el perfil HFP y recibir la lectura de batería.",
                     color = palette.textSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
                 )
                 PrimaryButton("Conceder permiso Bluetooth", onRequestPermission)
             }
@@ -135,44 +120,64 @@ internal fun DeviceScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    SectionEyebrow("ESTUCHE DE CARGA")
-                    Text("Batería del estuche", color = palette.textPrimary, fontWeight = FontWeight.SemiBold)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
-                        "El porcentaje del estuche aún no está disponible a través de un protocolo verificado.",
+                        "Batería del estuche",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "El porcentaje del estuche todavía no está disponible mediante un protocolo verificado.",
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
                 }
-                Spacer(Modifier.size(10.dp))
+                Spacer(Modifier.size(12.dp))
                 StatusPill("EN ESTUDIO", palette.warning)
             }
         }
 
         PanelSurface {
-            SectionEyebrow("CONTROLES IDENTIFICADOS")
-            Text("Gestos que ya hemos observado", color = palette.textPrimary, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(
+                "Gestos identificados",
+                color = palette.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 GestureTag("Play", "0x44")
                 GestureTag("Pausa", "0x46")
                 GestureTag("Siguiente", "0x4B")
                 GestureTag("Anterior", "0x4C")
             }
             Text(
-                "Estos comandos se han visto en las capturas Bluetooth. La personalización de gestos todavía no está implementada.",
+                "Estos comandos se han observado en las capturas Bluetooth. La personalización de gestos todavía no está implementada.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
-                lineHeight = 16.sp
+                fontSize = 12.sp,
+                lineHeight = 17.sp
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
     }
 
     if (confirmEndSession) {
         AlertDialog(
             onDismissRequest = { confirmEndSession = false },
-            title = { Text("¿Finalizar la sesión?", color = palette.textPrimary, fontWeight = FontWeight.SemiBold) },
+            title = {
+                Text(
+                    "¿Finalizar la sesión?",
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = {
                 Text(
                     "La sesión se cerrará con las lecturas registradas hasta ahora. Si no alcanzó el mínimo de caída y duración, quedará como incompleta y no se usará para la tendencia.",
@@ -185,7 +190,9 @@ internal fun DeviceScreen(
                 TextButton(onClick = {
                     confirmEndSession = false
                     onEndSession()
-                }) { Text("Finalizar", color = palette.accent, fontWeight = FontWeight.Bold) }
+                }) {
+                    Text("Finalizar", color = palette.accent, fontWeight = FontWeight.Bold)
+                }
             },
             dismissButton = {
                 TextButton(onClick = { confirmEndSession = false }) {
@@ -198,102 +205,228 @@ internal fun DeviceScreen(
 
 @Composable
 private fun DeviceHero(status: Aut212Status) {
-    val palette = LocalOneHoraPalette.current
+    val shape = RoundedCornerShape(28.dp)
+    val muted = Color(0xFFB6C0C5)
+    val title = Color(0xFFF5F3EF)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(205.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(palette.heroPanel)
-            .border(1.dp, palette.line, RoundedCornerShape(22.dp))
+            .height(380.dp)
+            .clip(shape)
+            .background(Color(0xFF090D11))
+            .border(1.dp, Color(0xFF30383E), shape)
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val railColor = if (status.isConnected) palette.accent else palette.line
-            val y = 22.dp.toPx()
-            val left = size.width * 0.58f
-            val segment = 15.dp.toPx()
-            val gap = 6.dp.toPx()
-            repeat(4) { index ->
-                val x = left + index * (segment + gap)
-                drawLine(
-                    color = if (status.isConnected || index == 0) railColor else palette.line.copy(alpha = 0.55f),
-                    start = Offset(x, y),
-                    end = Offset(x + segment, y),
-                    strokeWidth = 2.dp.toPx()
+            drawRect(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF20282D),
+                        Color(0xFF0B1014),
+                        Color(0xFF15100E)
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height)
+                )
+            )
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0x4DD58D67),
+                        Color(0x16B96E4A),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.53f, size.height * 0.47f),
+                    radius = size.width * 0.72f
+                ),
+                radius = size.width * 0.72f,
+                center = Offset(size.width * 0.53f, size.height * 0.47f)
+            )
+
+            drawOval(
+                color = Color(0x1FFFFFFF),
+                topLeft = Offset(size.width * 0.08f, size.height * 0.17f),
+                size = Size(size.width * 0.84f, size.height * 0.63f),
+                style = Stroke(width = 0.8.dp.toPx())
+            )
+            drawLine(
+                color = Color(0x26FFFFFF),
+                start = Offset(size.width * 0.08f, size.height * 0.83f),
+                end = Offset(size.width * 0.92f, size.height * 0.83f),
+                strokeWidth = 0.8.dp.toPx()
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "1HORA",
+                    color = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    letterSpacing = 2.4.sp
+                )
+                Text(
+                    "WIRELESS AUDIO",
+                    color = muted,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.4.sp
                 )
             }
+            StatusPill(
+                label = if (status.isConnected) "CONECTADO" else "DESCONECTADO",
+                color = if (status.isConnected) Color(0xFF9DD5B5) else Color(0xFFB6C0C5)
+            )
         }
-        Image(
-            painter = painterResource(R.drawable.aut212_product_alt),
-            contentDescription = "Fotografía real de los auriculares 1Hora AUT212",
-            contentScale = ContentScale.Fit,
+
+        AnimatedAut212EarbudsArtwork(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp)
                 .align(Alignment.Center)
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .fillMaxWidth()
+                .height(272.dp)
+                .padding(horizontal = 6.dp)
         )
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 15.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 19.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                Text(
+                    "AUT212",
+                    color = title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    letterSpacing = (-1.3).sp,
+                    maxLines = 1
+                )
+                Text(
+                    "Auriculares inalámbricos",
+                    color = muted,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
+            Spacer(Modifier.size(8.dp))
             Text(
-                "1HORA-AUT212",
-                color = palette.textPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                letterSpacing = 1.1.sp
-            )
-            Text(
-                if (status.isConnected) "Bluetooth clásico · Perfil HFP activo" else "Auriculares inalámbricos",
-                color = palette.textSecondary,
-                fontSize = 10.sp
+                "PRODUCT SERIES",
+                color = Color(0xFFD59A7D),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.padding(bottom = 7.dp),
+                maxLines = 1
             )
         }
-        Text(
-            "FOTO REAL",
-            color = palette.textSecondary,
-            fontSize = 9.sp,
-            letterSpacing = 1.0.sp,
-            modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
-        )
     }
 }
 
 @Composable
 private fun BatteryCard(status: Aut212Status) {
     val palette = LocalOneHoraPalette.current
+    val percent = status.batteryPercent?.coerceIn(0, 100)
+
     PanelSurface {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            BatteryRing(status.batteryPercent)
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                SectionEyebrow("BATERÍA DEL AURICULAR")
-                Text("Nivel de carga", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Text(
-                    if (status.batteryPercent != null) "Lectura recibida desde el perfil HFP."
-                    else "Esperando un informe de batería del auricular.",
-                    color = palette.textSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
+                    "Batería",
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp
                 )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        percent?.toString() ?: "—",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 52.sp,
+                        lineHeight = 56.sp,
+                        letterSpacing = (-2.2).sp
+                    )
+                    if (percent != null) {
+                        Text(
+                            "%",
+                            color = palette.textSecondary,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 20.sp,
+                            modifier = Modifier.padding(start = 3.dp, bottom = 7.dp)
+                        )
+                    }
+                }
+                Text(
+                    if (percent != null) "Nivel reportado por el perfil HFP"
+                    else "Esperando el primer informe de batería",
+                    color = palette.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(0.92f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
                 StatusPill(
-                    if (status.batteryPercent != null) "LECTURA REAL" else "SIN LECTURA",
-                    if (status.batteryPercent != null) palette.positive else palette.warning
+                    label = if (percent != null) "LECTURA REAL" else "SIN LECTURA",
+                    color = if (percent != null) palette.positive else palette.warning
+                )
+                Text(
+                    if (percent != null) {
+                        "El nivel recibido corresponde al indicador disponible del dispositivo. HFP no identifica el auricular izquierdo o derecho."
+                    } else {
+                        "Conecta los AUT212 y espera a que Android reciba un informe HFP."
+                    },
+                    color = palette.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
                 )
                 status.batteryUpdatedAtMillis?.let { timestamp ->
                     Text(
-                        "Actualizado a las ${formatClock(timestamp)}",
-                        color = palette.textSecondary.copy(alpha = 0.85f),
-                        fontSize = 9.sp
+                        "Actualizado a las " + formatClock(timestamp),
+                        color = palette.textTertiary,
+                        fontSize = 11.sp
                     )
                 }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(palette.panelRaised)
+        ) {
+            if (percent != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(percent / 100f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(palette.accent)
+                )
             }
         }
     }

@@ -134,6 +134,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
         }
     }
 
+    val uiMonitorStarted = remember { booleanArrayOf(false) }
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -142,12 +143,18 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
         hasBluetoothPermission = granted
         if (!granted) {
             showToast("El permiso Bluetooth es necesario para leer el estado del AUT212")
-        } else if (shouldContinue) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
-                pendingAfterNotification = true
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                startTrackingNow()
+        } else {
+            // Inicia la monitorización de inmediato al conceder permiso para leer batería/estado.
+            if (!uiMonitorStarted[0]) {
+                uiMonitorStarted[0] = monitor.start()
+            }
+            if (shouldContinue) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                    pendingAfterNotification = true
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    startTrackingNow()
+                }
             }
         }
     }
@@ -166,7 +173,6 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
         }
     }
 
-    val uiMonitorStarted = remember { booleanArrayOf(false) }
     DisposableEffect(lifecycleOwner, monitor, hasBluetoothPermission) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -184,6 +190,9 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                 Lifecycle.Event.ON_RESUME -> {
                     hasBluetoothPermission = hasBluetoothConnectPermission(context)
                     hasNotificationPermission = hasNotificationPermission(context)
+                    if (hasBluetoothPermission && !uiMonitorStarted[0]) {
+                        uiMonitorStarted[0] = monitor.start()
+                    }
                     repository.refreshEstimate()
                 }
                 else -> Unit
