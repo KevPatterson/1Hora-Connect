@@ -127,7 +127,7 @@ internal fun SoundScreen(
                 Text(
                     "Puede ocurrir en algunos fabricantes o cuando la salida Bluetooth usa un procesador de audio dedicado. La app no simula un ecualizador que no puede aplicar.",
                     color = palette.textTertiary,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     lineHeight = 15.sp
                 )
                 SecondaryButton(label = "Reintentar", onClick = onRetry)
@@ -147,7 +147,7 @@ internal fun SoundScreen(
                         Text(
                             "El cambio se aplica al audio del teléfono y se guarda en este dispositivo.",
                             color = palette.textSecondary,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             lineHeight = 15.sp
                         )
                     }
@@ -185,7 +185,7 @@ internal fun SoundScreen(
                         Text(
                             "Reserva margen reduciendo la ganancia global equivalente al mayor realce de la curva. No es un limitador dinámico.",
                             color = palette.textSecondary,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             lineHeight = 15.sp
                         )
                     }
@@ -202,7 +202,7 @@ internal fun SoundScreen(
                     Text(
                         "Atenuación preventiva aplicada: ${formatDecibels(-state.headroomReductionMb)}",
                         color = palette.accentStrong,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -210,7 +210,7 @@ internal fun SoundScreen(
                 Text(
                     "PERFIL",
                     color = palette.accent,
-                    fontSize = 9.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp
                 )
@@ -233,7 +233,7 @@ internal fun SoundScreen(
                     Text(
                         "AJUSTE POR BANDA",
                         color = palette.accent,
-                        fontSize = 9.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.6.sp
                     )
@@ -241,7 +241,7 @@ internal fun SoundScreen(
                         if (state.profile == EqProfile.MANUAL) "Personalizado"
                         else "Mover una banda cambia a Manual",
                         color = palette.textTertiary,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 }
                 state.bands.forEach { band ->
@@ -305,7 +305,7 @@ internal fun SoundScreen(
                     Text(
                         "Activa el ecualizador para mover las bandas. Puedes elegir un perfil aunque esté desactivado; se aplicará al activarlo.",
                         color = palette.warning,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         lineHeight = 15.sp
                     )
                 }
@@ -323,13 +323,13 @@ internal fun SoundScreen(
             Text(
                 "Las capturas Bluetooth revisadas no muestran un protocolo para escribir ajustes en el DSP del AUT212. Este ecualizador usa el efecto Equalizer de Android sobre la sesión de audio del teléfono: puede afectar también a otros auriculares conectados y algunas rutas Bluetooth con offload o apps con audio exclusivo pueden ignorarlo.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 17.sp
             )
             Text(
                 "Los ajustes se guardan solo en este teléfono. No se envían a los auriculares, a la nube ni a terceros.",
                 color = palette.textTertiary,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
         }
@@ -473,7 +473,7 @@ private fun SavedPresetRow(
             Text(
                 "${preset.levelsMb.size} bandas · ${preset.centerFrequenciesHz.first()}–${preset.centerFrequenciesHz.last()} Hz",
                 color = palette.textTertiary,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
         }
         TextButton(onClick = { onApply() }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -506,7 +506,7 @@ private fun RowScope.ProfileChip(label: String, selected: Boolean, onClick: () -
         Text(
             label,
             color = if (selected) palette.accentStrong else palette.textSecondary,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -535,8 +535,8 @@ private fun BandSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(formatBandHz(band.centerHz), color = palette.textSecondary, fontSize = 11.sp)
-            Text(formatDecibels(local.toInt()), color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(formatBandHz(band.centerHz), color = palette.textSecondary, fontSize = 12.sp)
+            Text(formatDecibels(local.toInt()), color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         Slider(
             value = local.coerceIn(low.toFloat(), high.toFloat()),
@@ -576,7 +576,7 @@ private fun FeatureStatusRow(title: String, description: String, tag: String) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(description, color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
+                Text(description, color = palette.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
             }
             Spacer(Modifier.size(10.dp))
             StatusPill(tag, palette.warning)
