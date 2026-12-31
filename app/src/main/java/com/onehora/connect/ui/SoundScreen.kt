@@ -60,7 +60,7 @@ internal fun SoundScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionEyebrow("AUDIO LOCAL")
             Text(
-                "El sonido,\na tu manera.",
+                "Tu ecualizador.\nEn el teléfono.",
                 color = palette.textPrimary,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -70,8 +70,8 @@ internal fun SoundScreen(
             Text(
                 "Un ecualizador local de Android para este teléfono. No escribe ajustes en el DSP interno de los AUT212.",
                 color = palette.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
         }
 
