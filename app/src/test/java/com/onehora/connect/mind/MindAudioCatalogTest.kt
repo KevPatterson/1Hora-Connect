@@ -24,7 +24,7 @@ class MindAudioCatalogTest {
     }
 
     @Test
-    fun attentionModulationIsAnOptionalMode() {
+    fun adhdAttentionModeHasTwoTaskProfiles() {
         assertEquals(2, MindActivity.values().count { it.mode == MindMode.ADHD_FOCUS })
     }
 
