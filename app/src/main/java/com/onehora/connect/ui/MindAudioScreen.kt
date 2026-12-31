@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -79,7 +80,11 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                             modifier = Modifier.weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(if (active) palette.accent.copy(alpha = 0.20f) else palette.panelRaised)
-                                .clickable { engine.selectMode(mode) }
+                                .selectable(
+                                    selected = active,
+                                    onClick = { engine.selectMode(mode) },
+                                    role = Role.RadioButton
+                                )
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -202,9 +207,13 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                                 if (state.durationMinutes == minutes) palette.accent.copy(alpha = 0.22f)
                                 else palette.panelRaised
                             )
-                            .clickable(enabled = !state.isPlaying && !state.isPaused) {
-                                engine.setDuration(minutes)
-                            }
+                            .selectable(
+                                selected = state.durationMinutes == minutes,
+                                enabled = !state.isPlaying && !state.isPaused,
+                                onClick = { engine.setDuration(minutes) },
+                                role = Role.RadioButton
+                            )
+                            .heightIn(min = 48.dp)
                             .padding(vertical = 14.dp),
                         color = palette.textPrimary,
                         fontSize = 12.sp,
