@@ -27,6 +27,11 @@ com.onehora.connect
 ├── audio/
 │   ├── EqCurves.kt              Curvas de ecualización puras
 │   └── LocalEqualizer.kt        Efecto Equalizer de sesión global + persistencia
+├── mind/
+│   ├── ColoredNoise.kt          Perfiles PSD y generadores de siete colores
+│   ├── SleepFadeEnvelope.kt     Fade-out temporizado de sesiones de sueño
+│   ├── MindAudioEngine.kt       AudioTrack, preferencias por modo y Audio Focus
+│   └── MindAudioService.kt      Servicio foreground mediaPlayback
 └── ui/
     ├── Theme.kt                 Paletas clara/oscura, modo de tema, reduce-motion
     ├── Components.kt            Cabecera, barra de secciones, botones y paneles compartidos
@@ -77,7 +82,14 @@ com.onehora.connect
 
 ### Audio (`audio/`)
 
-- `EqCurves` es lógica pura; `LocalEqualizer` encapsula el efecto de Android, el rango real del dispositivo, la persistencia y los estados de error. Ver [AUDIO-ENGINE.md](AUDIO-ENGINE.md).\n\n### Mind Audio (`mind/`)\n\n- `ColoredNoiseGenerator` produce señales de ruido coloreado en tiempo real: blanco, rosa, marrón, azul, violeta, gris aproximado y verde de banda media.\n- `MindAudioEngine` escribe PCM 48 kHz / 16-bit en `AudioTrack`, gestiona Audio Focus, temporizador, pausa/reanudación y volumen. El color seleccionado se guarda localmente.\n- `MindAudioService` mantiene la reproducción en segundo plano como `mediaPlayback` con controles en notificación.\n- La generación es local, no abre micrófono, no requiere Internet y no usa DSP propietario de los AUT212. La documentación de evidencia, PSD y limitaciones está en [MIND-AUDIO-RESEARCH.md](MIND-AUDIO-RESEARCH.md).
+- `EqCurves` es lógica pura; `LocalEqualizer` encapsula el efecto de Android, el rango real del dispositivo, la persistencia y los estados de error. Ver [AUDIO-ENGINE.md](AUDIO-ENGINE.md).
+
+### Mind Audio (`mind/`)
+
+- `ColoredNoiseGenerator` produce señales de ruido coloreado en tiempo real: blanco, rosa, marrón, azul, violeta, gris aproximado y verde de banda media.
+- `MindAudioEngine` escribe PCM 48 kHz / 16-bit en `AudioTrack`, gestiona Audio Focus, temporizador, pausa/reanudación y volumen. El color seleccionado se guarda localmente.
+- `MindAudioService` mantiene la reproducción en segundo plano como `mediaPlayback` con controles en notificación.
+- La generación es local, no abre micrófono, no requiere Internet y no usa DSP propietario de los AUT212. La documentación de evidencia, PSD y limitaciones está en [MIND-AUDIO-RESEARCH.md](MIND-AUDIO-RESEARCH.md).
 
 ## Flujos principales
 
