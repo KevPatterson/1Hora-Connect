@@ -84,12 +84,12 @@ internal class ColoredNoiseGenerator(
         val white = nextWhite()
         val raw = when (color) {
             NoiseColor.WHITE -> white * 0.26
-            NoiseColor.PINK -> pink(white) * 0.24
+            NoiseColor.PINK -> pink(white)
             NoiseColor.BROWN -> brown(white) * 0.62
             NoiseColor.BLUE -> blue(white) * 0.30
             NoiseColor.VIOLET -> violet(white) * 0.15
             NoiseColor.GRAY -> {
-                val pink = pink(white) * 0.24
+                val pink = pink(white)
                 grayHighShelf.process(grayLowShelf.process(pink)) * 0.72
             }
             NoiseColor.GREEN -> greenFilter.process(white) * 1.35
