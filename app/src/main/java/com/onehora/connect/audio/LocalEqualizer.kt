@@ -207,10 +207,10 @@ class LocalEqualizer private constructor(context: Context) {
             val array = JSONArray()
             presets.takeLast(MAX_SAVED_PRESETS).forEach { preset ->
                 val frequencies = JSONArray().apply {
-                    preset.centerFrequenciesHz.forEach(::put)
+                    preset.centerFrequenciesHz.forEach { put(it) }
                 }
                 val levels = JSONArray().apply {
-                    preset.levelsMb.forEach(::put)
+                    preset.levelsMb.forEach { put(it) }
                 }
                 array.put(
                     JSONObject()
