@@ -24,6 +24,32 @@ object EqCurves {
         return raw.coerceIn(low.toFloat(), high.toFloat()).toInt()
     }
 
+    /**
+     * Atenuación preventiva equivalente a un preamp negativo: reserva el mismo margen que el
+     * mayor realce solicitado por la curva. No es un limitador dinámico ni una garantía absoluta
+     * contra clipping; solo evita que la curva solicitada tenga bandas con ganancia positiva.
+     */
+    fun headroomReductionMb(levels: List<Int>, enabled: Boolean): Int {
+        if (!enabled) return 0
+        return (levels.maxOrNull() ?: 0).coerceAtLeast(0)
+    }
+
+    /**
+     * Calcula los niveles que se envían al efecto. Se conserva la forma relativa de la curva
+     * siempre que el límite inferior del hardware no obligue a recortar una banda.
+     */
+    fun applyHeadroom(
+        levels: List<Int>,
+        minLevelMb: Int,
+        maxLevelMb: Int,
+        enabled: Boolean
+    ): List<Int> {
+        val low = minOf(minLevelMb, maxLevelMb)
+        val high = maxOf(minLevelMb, maxLevelMb)
+        val reduction = headroomReductionMb(levels, enabled)
+        return levels.map { (it - reduction).coerceIn(low, high) }
+    }
+
     private fun rawGainMb(profile: EqProfile, centerHz: Int): Float {
         if (profile == EqProfile.FLAT || profile == EqProfile.MANUAL) return 0f
         val hz = centerHz.coerceAtLeast(1).toDouble()
