@@ -1,48 +1,113 @@
-# 1Hora Mind Audio — evidencia, producto y límites
+# 1Hora Mind Audio — evidencia, espectros y límites
 
-## Alcance
+## Alcance del producto
 
-Mind Audio es una sección integrada en 1Hora Connect para acompañar tareas de concentración, descanso, relajación y meditación. La primera implementación genera paisajes sonoros originales mediante síntesis PCM local en Android; no reproduce ni copia el catálogo propietario de Brain.fm.
+Mind Audio es una sección de 1Hora Connect para acompañar concentración, descanso, relajación y meditación. El motor genera señales de ruido coloreado en tiempo real en el teléfono mediante PCM y Android `AudioTrack`. No reproduce ni copia el catálogo propietario de Brain.fm.
+
+La aplicación permite elegir cualquiera de los siete perfiles de ruido desde cualquier modo: blanco, rosa, marrón/rojo, azul, violeta, gris y verde. El color modifica la distribución espectral del sonido; no constituye un diagnóstico, tratamiento o protocolo clínico.
 
 ## Auditoría de Brain.fm
 
-La página pública de Brain.fm presenta cuatro grandes estados mentales: Focus, Relax, Sleep y Meditate. Focus se subdivide en Deep Work, Creativity, Learning, Light Work y Motivation; Relax en Recharge, Destress, Chill y Unwind; Sleep en Wind Down, Sleep and Wake, Deep Sleep, Power Nap y Guided Sleep; Meditate en Guided y Unguided. También promociona streams largos sin letras, personalización del nivel de estimulación, temporizador de cuenta atrás, cronómetro e intervalos tipo Pomodoro, y una experiencia de reproducción sencilla. Su página científica enlaza publicaciones revisadas por pares y describe experimentos EEG/fMRI y controles placebo.
+La página pública de Brain.fm presenta actividades de Focus (Deep Work, Creativity, Learning, Light Work y Motivation), Relax (Unwind, Destress, Recharge y Chill), Sleep (Guided Sleep, Deep Sleep, Sleep and Wake, Wind Down y Power Nap) y Meditate (Guided y Unguided). Sus fichas móviles describen personalización, nivel de estimulación, modos para TDAH, reproducción de música y sesiones/temporizadores.
 
-El enlace individual `/player/yourFirstSession_...` no pudo abrirse desde la herramienta de consulta; el análisis se basa en las páginas públicas completas de producto, ciencia, Google Play y App Store, no en una inspección autenticada de esa sesión concreta.
+El enlace individual `/player/yourFirstSession_...` no pudo abrirse desde la consulta; el análisis se basa en las páginas públicas de producto y ciencia, no en una inspección autenticada de esa sesión concreta.
 
-## Evidencia científica utilizada
+## Evidencia sobre TDAH y atención
 
-1. Woods et al. (2024), *Rapid modulation in music supports attention in listeners with attentional difficulties*, Communications Biology 7, 1376. DOI: 10.1038/s42003-024-07026-3. Estudia modulaciones de amplitud añadidas a música y su relación con atención sostenida, EEG, fMRI y síntomas de TDAH. Los resultados sugieren que las modulaciones beta ayudaron más a participantes con más síntomas de TDAH en tareas estudiadas; no demuestran tratamiento del TDAH ni validan automáticamente este generador.
-2. Mendes et al. (2021), *Does Music Listening Affect Attention? A Literature Review*, Developmental Neuropsychology 46(3), 192–212. DOI: 10.1080/87565641.2021.1905816. La revisión encuentra resultados potencialmente positivos, pero destaca heterogeneidad metodológica y la necesidad de más investigación antes de inferir uso clínico.
-3. Jespersen et al. (2022), Cochrane Review CD010459, *Listening to music for insomnia in adults*. Incluyó 13 estudios y 1.007 participantes. Evidencia de certeza moderada para mejora de calidad subjetiva del sueño; evidencia insuficiente para afirmar reducción clara de gravedad de insomnio o despertares.
-4. NCCIH, *Sleep Disorders and Complementary Health Approaches*. Resume la evidencia y advierte que el volumen elevado puede contribuir a pérdida auditiva inducida por ruido.
-5. WHO, *Deafness and hearing loss: Safe listening* (6 marzo 2026). La exposición elevada y prolongada al sonido puede causar daño auditivo.
+### Ruido blanco y rosa
 
-## Decisiones de producto
+Nigg et al. (2024), *Systematic Review and Meta-Analysis: Do White Noise and Pink Noise Help With Attention in Attention-Deficit/Hyperactivity Disorder?*, Journal of the American Academy of Child & Adolescent Psychiatry 63(8), 778–788. DOI: 10.1016/j.jaac.2023.12.014.
 
-- Concentración: fondos instrumentales sin voz, armónicos estables y pocas transiciones.
-- Modo de estimulación para atención: modulación de amplitud opcional alrededor de 16 Hz como experimento inspirado por la literatura, con intensidad limitada. No se etiqueta como «neuroestimulación», no se afirma sincronización EEG y no se asume que 16 Hz sea óptimo para todos.
-- Dormir: ruido marrón filtrado y drones armónicos lentos; temporizador. No se usan tonos delta ni se afirma que el audio induzca ondas delta.
-- Relajación: textura rosa filtrada y envolvente lenta.
-- Meditación: pad armónico simple y discreto, sin voz en esta primera entrega.
-- Volumen: límite de software conservador y aviso de escucha segura.
-- Audio local, sin permiso de Internet, micrófono ni telemetría.
+- La síntesis incluyó 13 estudios y 335 niños, adolescentes y jóvenes universitarios con TDAH o síntomas elevados.
+- La combinación de ruido blanco y rosa mostró un efecto pequeño en tareas de laboratorio de atención/rendimiento cognitivo: Hedges g = 0.249.
+- En grupos sin TDAH o con pocos problemas atencionales, el efecto combinado fue negativo.
+- La literatura evaluada se concentra en muestras jóvenes y exposiciones breves; no permite generalizar sin reservas a todos los adultos.
+- El análisis no identificó ensayos de ruido marrón para TDAH. El artículo menciona una sola investigación de ruido rosa dentro de la base de estudios de atención.
+- La intensidad mínima eficaz y los niveles seguros para uso continuado siguen sin estar establecidos.
 
-## Límites de esta entrega
+**Conclusión de producto:** blanco y rosa son opciones razonables para pruebas personales de atención porque cuentan con cierta evidencia experimental, de efecto pequeño. No se promete que funcionen en una persona concreta. Marrón, azul, violeta, gris y verde se ofrecen por preferencia acústica, sin atribuirles eficacia clínica.
 
-- Los paisajes sonoros son síntesis algorítmica original, no grabaciones de naturaleza ni composiciones humanas grabadas.
-- No hay validación clínica ni ensayo controlado del audio generado por esta app.
-- La reproducción en segundo plano se gestiona mediante un servicio foreground `mediaPlayback` con notificación persistente y acciones de pausa/continuar/detener. Su comportamiento con pantalla apagada, Doze, ahorro de batería y políticas del fabricante aún debe probarse en hardware.
-- La duración, mezcla, respuesta individual y compatibilidad de audio deben probarse en el Samsung Galaxy S24 FE y otros Android.
-- La interfaz inicial requiere una ronda adicional de revisión visual y pruebas de usabilidad.
+## Evidencia sobre sueño y ruido continuo
+
+### Ruido rosa
+
+La revisión *External Auditory Stimulation as a Non-Pharmacological Sleep Aid* (Sensors, 2022) describe algunos estudios pequeños de ruido rosa y latencia de sueño, por ejemplo una muestra de cuatro estudiantes jóvenes, y otros experimentos pequeños en adultos sanos. No son ensayos clínicos que demuestren reducción de la latencia de sueño en adultos con TDAH.
+
+### Ruido blanco
+
+*Noise as a sleep aid: A systematic review* (2021; PubMed PMID 33007706) evaluó 38 artículos y encontró resultados heterogéneos: el ruido continuo podía mejorar o interrumpir el sueño. La certeza global de la evidencia para mejorar el sueño fue muy baja.
+
+### Ruido continuo en general
+
+Capezuti et al. (2022), *Systematic review: auditory stimulation and sleep*, Journal of Clinical Sleep Medicine 18(6), 1697–1709, examinó 34 estudios y 1.103 participantes. Aunque algunos estudios mostraron resultados positivos, la revisión concluyó que no había evidencia sólida para recomendar de forma general la estimulación auditiva continua como ayuda para dormir. También recomienda considerar sensibilidad individual al ruido y condiciones coexistentes.
+
+### Música para el insomnio
+
+Jespersen et al. (2022), Cochrane Review CD010459, incluyó 13 estudios y 1.007 adultos: halló mejora probable en la calidad subjetiva del sueño con música, pero evidencia insuficiente para establecer efectos concluyentes en gravedad del insomnio, despertares o medidas objetivas.
+
+**Conclusión de producto:** no se etiqueta rosa como clínicamente superior para el sueño de personas con TDAH. Marrón se describe como una opción grave que algunas personas prefieren; su uso como ayuda para dormir es principalmente anecdótico. Blanco para dormir no se presenta como contraindicado, pero tampoco como demostrado. Todos los colores se pueden probar a volumen bajo y detener si molestan.
+
+## Definiciones espectrales de los siete colores
+
+Los colores describen la densidad espectral de potencia (PSD), no una frecuencia cerebral.
+
+| Color | Perfil de PSD | Implementación de esta app | Estado |
+|---|---|---|---|
+| Blanco | Plana; 0 dB/octava; igual potencia por Hz | Secuencia pseudoaleatoria uniforme | Clásico |
+| Rosa | Aproximadamente −3 dB/octava; potencia ∝ 1/f | Filtro IIR de suma de polos estilo Paul Kellet | Clásico |
+| Marrón / rojo | Aproximadamente −6 dB/octava; potencia ∝ 1/f² en la región de interés | Integrador con fuga para evitar deriva ilimitada | Clásico |
+| Azul | Aproximadamente +3 dB/octava | Diferencia de primera orden de ruido blanco | Clásico, limitado por Nyquist |
+| Violeta | Aproximadamente +6 dB/octava | Diferencia de segunda orden de ruido blanco | Clásico, limitado por Nyquist |
+| Gris | No hay una curva universal para todas las condiciones | Rosa más shelves graves/agudos suaves como aproximación perceptual | **Aproximación**, no calibración IEC/ISO |
+| Verde | Uso informal: énfasis de frecuencias medias; no tiene definición única | Filtro pasa-banda centrado en 500 Hz, Q=0.9 | **Perfil de producto**, no estándar universal |
+
+IEEE describe los perfiles PSD blanco, rosa, marrón, azul y violeta y sus pendientes por octava. La AES Pro Audio Reference describe el ruido gris como ruido rosa sometido a una curva de sonoridad inversa A-weighted. Las definiciones de ruido verde varían y no existe una ley espectral universal. En esta app, gris y verde se etiquetan como aproximaciones explícitas.
+
+ISO 226:2023 especifica contornos normales de igual sonoridad para tonos puros bajo condiciones de escucha definidas. No certifica automáticamente un generador de ruido gris ni compensa las diferencias auditivas individuales. El perfil gris de esta primera versión no afirma cumplir ISO 226 o IEC 61672.
+
+## Detalles DSP
+
+- Frecuencia de muestreo: 48 kHz.
+- Formato de reproducción: PCM 16-bit estéreo; el mismo canal de ruido se envía a L/R para una imagen centrada.
+- Blanco: PRNG xorshift32 con semilla por sesión.
+- Rosa: filtro IIR de suma de polos, con estado independiente por sesión.
+- Marrón: integrador con fuga, para evitar una caminata browniana ilimitada.
+- Azul y violeta: diferencias discretas de primera y segunda orden; sus perfiles aumentan hacia Nyquist y no son rampas infinitas.
+- Gris: ruido rosa con compensación shelf moderada de graves y agudos; deliberadamente no se etiqueta como un inverso exacto de A-weighting.
+- Verde: biquad pasa-banda a 500 Hz, Q=0.9.
+- Se limita el pico digital de la señal y el control de volumen Android. La app no mide dB SPL: el nivel acústico real depende del teléfono, DAC, firmware, auricular, sellado, volumen Android y ajuste físico.
+
+## Diseño de la experiencia
+
+- Cualquier color puede seleccionarse en concentración, modo TDAH, dormir, relajarse o meditar.
+- La elección se guarda localmente.
+- Cambiar el color detiene la sesión activa para que la nueva señal empiece desde un generador limpio y sin fundir perfiles accidentalmente.
+- El temporizador ofrece 15, 25, 50, 90 minutos o reproducción continua.
+- El servicio foreground `mediaPlayback` mantiene la reproducción con controles de notificación.
+- La modulación de amplitud opcional del modo TDAH es un parámetro experimental del generador de ruido, no neuroestimulación ni una réplica de música modulada estudiada en ensayos.
+- Las sesiones se generan localmente sin red, micrófono ni telemetría.
+
+## Seguridad auditiva y limitaciones
+
+- El control de volumen no es un medidor SPL ni una garantía de exposición segura.
+- Empieza con el volumen Android bajo y aumenta solo si es necesario.
+- Los ruidos azul y violeta concentran más energía en agudos y pueden resultar molestos; la interfaz recomienda comenzar muy bajo.
+- No uses sonidos continuos a volumen alto ni si causan dolor, zumbidos, presión o incomodidad.
+- La aplicación no diagnostica TDAH, no trata insomnio ni ansiedad y no sustituye evaluación o tratamiento clínico.
+- Aún deben validarse la respuesta espectral mediante FFT, la sonoridad percibida, la salida de los AUT212, consumo, reproducción en pantalla apagada, Doze y diferentes dispositivos.
 
 ## Fuentes
 
 - Brain.fm producto: https://www.brain.fm/
 - Brain.fm ciencia: https://www.brain.fm/science
 - Brain.fm TDAH: https://go.brain.fm/adhd
-- Woods et al. (2024): https://www.nature.com/articles/s42003-024-07026-3
-- Mendes et al. (2021): https://pubmed.ncbi.nlm.nih.gov/33813988/
-- Cochrane (2022): https://www.cochrane.org/evidence/CD010459_music-insomnia-adults
-- NCCIH: https://www.nccih.nih.gov/health/sleep-disorders-and-complementary-health-approaches
-- WHO safe listening: https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening
+- Nigg et al. (2024), revisión y metaanálisis de ruido blanco/rosa y TDAH: https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/
+- Nigg et al. (2024), PubMed: https://pubmed.ncbi.nlm.nih.gov/38428577/
+- Capezuti et al. (2022), revisión de estimulación auditiva y sueño: https://pmc.ncbi.nlm.nih.gov/articles/PMC9163611/
+- *Noise as a sleep aid: A systematic review* (2021): https://pubmed.ncbi.nlm.nih.gov/33007706/
+- *External Auditory Stimulation as a Non-Pharmacological Sleep Aid* (2022): https://www.mdpi.com/1424-8220/22/3/1264
+- Jespersen et al. (2022), Cochrane: https://www.cochrane.org/evidence/CD010459_music-insomnia-adults
+- IEEE, Colored noise: https://technav.ieee.org/topic/colored-noise/
+- AES, Pro Audio Reference: https://aes.org/resources/par/
+- ISO 226:2023: https://www.iso.org/standard/83117.html
+- WHO, escucha segura: https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening
