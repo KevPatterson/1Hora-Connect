@@ -1,10 +1,10 @@
 package com.onehora.connect.battery
 
 /**
- * Parsed battery indication from the HFP +IPHONEACCEV vendor-specific AT command.
+ * Indicador de batería analizado del comando AT específico de proveedor +IPHONEACCEV por HFP.
  *
- * AOSP maps the transmitted 0..9 indicator to a displayed percentage with
- * (indicatorValue + 1) * 10: 0 -> 10%, ... 9 -> 100%.
+ * AOSP convierte el indicador transmitido 0..9 en porcentaje mostrado con
+ * (indicatorValue + 1) * 10: 0 -> 10 %, ... 9 -> 100 %.
  */
 data class HfpBatteryReading(
     val indicatorValue: Int,
@@ -16,10 +16,10 @@ object IphoneAccevBatteryParser {
     const val BATTERY_INDICATOR_TYPE = 1
 
     /**
-     * Accepts the Object[] payload used by Android's Bluetooth stack and string
-     * arrays/lists used by alternative implementations or tests.
+     * Acepta la carga útil Object[] que usa la pila Bluetooth de Android y también arreglos
+     * o listas de cadenas usados por otras implementaciones o por las pruebas.
      *
-     * Expected shape: [numberOfIndicators, indicatorType, indicatorValue, ...].
+     * Forma esperada: [numeroDeIndicadores, tipoDeIndicador, valorDelIndicador, ...].
      */
     fun parse(payload: Any?): HfpBatteryReading? {
         val values = flatten(payload) ?: return null

@@ -6,11 +6,11 @@ import org.json.JSONObject
 import kotlin.math.max
 
 /**
- * Stores only battery percentage/time observations. It does not claim access to cell capacity,
- * charge cycles, temperature, or manufacturer health counters.
+ * Solo guarda observaciones de porcentaje y hora. No afirma tener acceso a la capacidad de la
+ * celda, ciclos de carga, temperatura ni contadores de salud del fabricante.
  *
- * Samples are collected while the HFP monitor is active. The current app implementation pauses
- * monitoring when its activity stops, so estimates are explicitly based on observed foreground data.
+ * Las muestras se recogen mientras el monitor HFP está activo, en primer plano o mediante el
+ * servicio opcional en primer plano. Las estimaciones se basan solo en datos observados.
  */
 data class BatterySample(val timestampMillis: Long, val percent: Int)
 
@@ -35,7 +35,7 @@ object BatteryAutonomyCalculator {
     private const val MIN_INTERVAL_MS = 15 * 60 * 1000L
     private const val MAX_WINDOW_MS = 12 * 60 * 60 * 1000L
 
-    /** Estimates drain only from a real decrease between timestamped HFP readings. */
+    /** Estima la descarga solo a partir de una caída real entre lecturas HFP con marca de tiempo. */
     fun estimate(samples: List<BatterySample>, nowMillis: Long): AutonomyEstimate {
         val recent = samples
             .filter { it.timestampMillis <= nowMillis && nowMillis - it.timestampMillis <= MAX_WINDOW_MS }
@@ -44,8 +44,8 @@ object BatteryAutonomyCalculator {
 
         if (recent.size < 2) return AutonomyEstimate(null, null, recent.size, Confidence.INSUFFICIENT)
 
-        // A rise in percentage indicates charging or a new charge session. Never calculate
-        // a discharge slope across that boundary; use only observations after the latest rise.
+        // Un ascenso del porcentaje indica carga o una nueva sesión de carga. Nunca se calcula
+        // una pendiente de descarga cruzando ese límite; se usan solo las observaciones posteriores al último ascenso.
         val lastChargeIndex = (1 until recent.size)
             .lastOrNull { recent[it].percent > recent[it - 1].percent }
         val discharge = if (lastChargeIndex != null) recent.drop(lastChargeIndex) else recent
@@ -77,23 +77,43 @@ object BatteryAutonomyCalculator {
     }
 
     /**
-     * Compares completed, user-observed full-to-low sessions. This is an endurance trend,
-     * not electrochemical state-of-health (SOH). Sessions must be comparable in use conditions.
+     * Compara sesiones completas observadas por el usuario. Es una tendencia de autonomía,
+     * no un estado de salud electroquímico (SOH). Las sesiones deben ser comparables en uso.
+     *
+     * [completedRuntimeMinutes] debe venir ordenada cronológicamente de la más antigua a la
+     * más reciente: la línea base se toma de las primeras sesiones y el estado reciente de
+     * las últimas.
      */
     fun enduranceTrend(completedRuntimeMinutes: List<Int>): EnduranceTrend {
         val valid = completedRuntimeMinutes.filter { it > 0 }
         if (valid.size < 3) return EnduranceTrend(null, null, null, valid.size, Confidence.INSUFFICIENT)
 
-        val baseline = valid.takeLast(max(1, valid.size / 3)).average().toInt()
-        val recent = valid.take(max(1, valid.size / 3)).average().toInt()
+        val groupSize = max(1, valid.size / 3)
+        val baseline = valid.take(groupSize).average().toInt()
+        val recent = valid.takeLast(groupSize).average().toInt()
         if (baseline <= 0) return EnduranceTrend(null, null, null, valid.size, Confidence.INSUFFICIENT)
         val retained = (recent * 100.0 / baseline).toInt().coerceIn(0, 200)
         val confidence = if (valid.size >= 8) Confidence.MODERATE else Confidence.LOW
         return EnduranceTrend(baseline, recent, retained, valid.size, confidence)
     }
+
+    /**
+     * Tendencia de autonomía para un modo de uso concreto. Solo usa sesiones completas,
+     * del mismo modo y ordenadas por fecha de inicio. La duración se normaliza linealmente
+     * a 100 puntos de batería porque el indicador HFP tiene pasos de 10 puntos.
+     */
+    fun sessionEnduranceTrend(sessions: List<BatterySession>, mode: EarbudMode): EnduranceTrend {
+        val runtimes = sessions
+            .asSequence()
+            .filter { it.mode == mode && it.isUsableForTrend }
+            .sortedBy { it.startedAtMillis }
+            .mapNotNull { it.estimatedFullRuntimeMinutes }
+            .toList()
+        return enduranceTrend(runtimes)
+    }
 }
 
-/** Lightweight local persistence; no cloud sync and no Bluetooth identifiers are stored. */
+/** Persistencia local ligera; sin sincronización en la nube y sin identificadores Bluetooth. */
 class BatteryAutonomyTracker(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("battery_autonomy_v1", Context.MODE_PRIVATE)
 

@@ -66,4 +66,23 @@ class BatteryAutonomyCalculatorTest {
         assertNull(result.retainedPercent)
         assertEquals(Confidence.INSUFFICIENT, result.confidence)
     }
+
+    @Test fun usesOldestSessionsAsBaselineAndNewestAsRecent() {
+        val result = BatteryAutonomyCalculator.enduranceTrend(
+            listOf(200, 210, 200, 100, 110, 90)
+        )
+        assertEquals(205, result.baselineMinutes)
+        assertEquals(100, result.recentMinutes)
+        assertEquals(48, result.retainedPercent)
+        assertEquals(Confidence.LOW, result.confidence)
+    }
+
+    @Test fun requiresEightSessionsForModerateTrendConfidence() {
+        val result = BatteryAutonomyCalculator.enduranceTrend(
+            listOf(300, 300, 300, 300, 280, 280, 280, 280)
+        )
+        assertEquals(300, result.baselineMinutes)
+        assertEquals(280, result.recentMinutes)
+        assertEquals(Confidence.MODERATE, result.confidence)
+    }
 }
