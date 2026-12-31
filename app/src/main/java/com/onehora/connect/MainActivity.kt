@@ -48,7 +48,9 @@ import com.onehora.connect.battery.InterruptionKind
 import com.onehora.connect.battery.SessionIntegrity
 import com.onehora.connect.battery.StartSessionResult
 import com.onehora.connect.bluetooth.Aut212BluetoothMonitor
+import com.onehora.connect.bluetooth.Aut212GattInspector
 import com.onehora.connect.bluetooth.Aut212Status
+import com.onehora.connect.bluetooth.GattInspectionState
 import com.onehora.connect.ui.AppBackdrop
 import com.onehora.connect.ui.AppHeader
 import com.onehora.connect.ui.AppSection
@@ -95,13 +97,19 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val repository = remember { BatteryRepository.get(context.applicationContext) }
     val monitor = remember { Aut212BluetoothMonitor.shared(context.applicationContext) }
     val equalizer = remember { LocalEqualizer.get(context.applicationContext) }
+    val gattInspector = remember { Aut212GattInspector(context.applicationContext) }
 
     val status by monitor.status.collectAsStateWithLifecycle()
+    val gattInspection by gattInspector.state.collectAsStateWithLifecycle()
     val sessions by repository.sessions.collectAsStateWithLifecycle()
     val tracking by repository.tracking.collectAsStateWithLifecycle()
     val estimate by repository.estimation.collectAsStateWithLifecycle()
     val eqState by equalizer.state.collectAsStateWithLifecycle()
     val reduceMotion = LocalReduceMotion.current
+
+    DisposableEffect(gattInspector) {
+        onDispose { gattInspector.close() }
+    }
 
     var section by remember { mutableStateOf(AppSection.DEVICE) }
     var hasBluetoothPermission by remember { mutableStateOf(hasBluetoothConnectPermission(context)) }
@@ -326,12 +334,23 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
+                                gattInspection = gattInspection,
+                                onInspectGatt = {
+                                    val device = monitor.connectedDeviceForDiagnostics()
+                                    if (device == null) {
+                                        showToast("Android todavía no identifica un AUT212 conectado por HFP")
+                                    } else if (!gattInspector.inspect(device)) {
+                                        showToast(gattInspector.state.value.message)
+                                    }
+                                },
+                                onCancelGatt = { gattInspector.cancel() },
                                 onCopyDiagnostics = {
                                     copyDiagnostics(
                                         context = context,
                                         status = status,
                                         trackingRunning = tracking.running,
-                                        sessionsCount = sessions.size
+                                        sessionsCount = sessions.size,
+                                        gattInspection = gattInspection
                                     )
                                     showToast("Diagnóstico copiado")
                                 }
@@ -366,7 +385,8 @@ private fun copyDiagnostics(
     context: Context,
     status: Aut212Status,
     trackingRunning: Boolean,
-    sessionsCount: Int
+    sessionsCount: Int,
+    gattInspection: GattInspectionState
 ) {
     val battery = when (val percent = status.batteryPercent) {
         null -> "No recibida"
@@ -375,17 +395,32 @@ private fun copyDiagnostics(
     val eventTime = status.batteryUpdatedAtMillis?.let {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(it))
     } ?: "Ninguno"
+    @Suppress("DEPRECATION")
+    val appVersion = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconocida"
+    }.getOrDefault("desconocida")
+    val gattSummary = when (gattInspection.phase) {
+        com.onehora.connect.bluetooth.GattInspectionPhase.IDLE -> "No examinado"
+        com.onehora.connect.bluetooth.GattInspectionPhase.CONNECTING -> "Conectando"
+        com.onehora.connect.bluetooth.GattInspectionPhase.DISCOVERING -> "Descubriendo servicios"
+        com.onehora.connect.bluetooth.GattInspectionPhase.READING_BATTERY -> "Leyendo Battery Level estándar"
+        com.onehora.connect.bluetooth.GattInspectionPhase.COMPLETE ->
+            "Completado: ${gattInspection.services.size} servicios, ${gattInspection.batteryReadings.count { it.percent != null }} lecturas de batería válidas"
+        com.onehora.connect.bluetooth.GattInspectionPhase.ERROR -> "Error: ${gattInspection.message}"
+        com.onehora.connect.bluetooth.GattInspectionPhase.CANCELLED -> "Cancelado"
+    }
     val report = """
         Diagnóstico de 1Hora Connect
-        App: 0.1.0
+        App: $appVersion
+        Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
         Dispositivo: ${status.deviceName ?: "1HORA-AUT212"}
-        Conectado: $status.isConnected
+        Conectado por HFP: ${status.isConnected}
         Batería HFP: $battery
         Último evento HFP: $eventTime
         Seguimiento en segundo plano activo: $trackingRunning
         Sesiones guardadas: $sessionsCount
-        Evidencia: capturas HCI del Samsung Galaxy S24 FE
-        Privacidad: direcciones Bluetooth excluidas
+        Inspección BLE/GATT: $gattSummary
+        Privacidad: sin direcciones MAC, sin identificadores Bluetooth persistidos, sin captura HCI adjunta
     """.trimIndent()
 
     val clipboard = context.getSystemService(ClipboardManager::class.java)
