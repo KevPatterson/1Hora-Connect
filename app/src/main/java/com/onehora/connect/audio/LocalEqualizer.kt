@@ -2,6 +2,9 @@ package com.onehora.connect.audio
 
 import android.content.Context
 import android.media.audiofx.Equalizer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +24,7 @@ data class EqState(
     val maxLevelMb: Int = 1500,
     val headroomEnabled: Boolean = false,
     val headroomReductionMb: Int = 0,
+    val savedPresets: List<EqSavedPreset> = emptyList(),
     val reason: String? = null
 )
 
@@ -32,7 +36,7 @@ data class EqState(
 class LocalEqualizer private constructor(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val _state = MutableStateFlow(EqState())
+    private val _state = MutableStateFlow(EqState(savedPresets = readSavedPresets()))
     val state: StateFlow<EqState> = _state.asStateFlow()
 
     private var equalizer: Equalizer? = null
@@ -114,6 +118,113 @@ class LocalEqualizer private constructor(context: Context) {
     }
 
     @Synchronized
+    fun savePreset(name: String): Boolean {
+        val cleanName = name.trim().take(MAX_PRESET_NAME_LENGTH)
+        val currentBands = _state.value.bands
+        if (cleanName.isBlank() || currentBands.isEmpty()) return false
+
+        val existing = readSavedPresets()
+        val matching = existing.firstOrNull { it.name.equals(cleanName, ignoreCase = true) }
+        val preset = EqSavedPreset(
+            id = matching?.id ?: UUID.randomUUID().toString(),
+            name = cleanName,
+            centerFrequenciesHz = currentBands.map { it.centerHz },
+            levelsMb = currentBands.map { it.levelMb },
+            createdAtMillis = System.currentTimeMillis()
+        )
+        val updated = (existing.filterNot { it.id == preset.id } + preset).takeLast(MAX_SAVED_PRESETS)
+        if (!persistSavedPresets(updated)) return false
+        _state.value = _state.value.copy(savedPresets = updated)
+        return true
+    }
+
+    @Synchronized
+    fun applySavedPreset(id: String): Boolean {
+        val effect = equalizer ?: return false
+        val preset = _state.value.savedPresets.firstOrNull { it.id == id } ?: return false
+        // No adivinamos cómo trasladar un preset entre ecualizadores con bandas diferentes.
+        if (preset.centerFrequenciesHz != centerFrequencies || preset.levelsMb.size != centerFrequencies.size) {
+            return false
+        }
+        val levels = preset.levelsMb.map { it.coerceIn(minLevelMb, maxLevelMb) }
+        if (!applyLevels(effect, levels, _state.value.headroomEnabled)) return false
+        prefs.edit()
+            .putString(KEY_PROFILE, EqProfile.MANUAL.name)
+            .putString(KEY_CUSTOM_LEVELS, levels.joinToString(","))
+            .apply()
+        _state.value = _state.value.copy(
+            profile = EqProfile.MANUAL,
+            bands = centerFrequencies.mapIndexed { index, hz ->
+                EqBandState(index, hz, levels[index])
+            },
+            headroomReductionMb = EqCurves.headroomReductionMb(levels, _state.value.headroomEnabled)
+        )
+        return true
+    }
+
+    @Synchronized
+    fun deleteSavedPreset(id: String): Boolean {
+        val updated = readSavedPresets().filterNot { it.id == id }
+        if (!persistSavedPresets(updated)) return false
+        _state.value = _state.value.copy(savedPresets = updated)
+        return true
+    }
+
+    private fun readSavedPresets(): List<EqSavedPreset> =
+        runCatching {
+            val json = prefs.getString(KEY_SAVED_PRESETS, null) ?: return emptyList()
+            val array = JSONArray(json)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val frequenciesJson = item.optJSONArray("frequenciesHz") ?: continue
+                    val levelsJson = item.optJSONArray("levelsMb") ?: continue
+                    val frequencies = (0 until frequenciesJson.length()).map { frequenciesJson.optInt(it, -1) }
+                    val levels = (0 until levelsJson.length()).map { levelsJson.optInt(it, Int.MIN_VALUE) }
+                    val id = item.optString("id").trim()
+                    val name = item.optString("name").trim().take(MAX_PRESET_NAME_LENGTH)
+                    if (
+                        id.isNotBlank() && name.isNotBlank() &&
+                        frequencies.isNotEmpty() && frequencies.size == levels.size &&
+                        frequencies.all { it > 0 } && levels.none { it == Int.MIN_VALUE }
+                    ) {
+                        add(
+                            EqSavedPreset(
+                                id = id,
+                                name = name,
+                                centerFrequenciesHz = frequencies,
+                                levelsMb = levels,
+                                createdAtMillis = item.optLong("createdAtMillis", 0L)
+                            )
+                        )
+                    }
+                }
+            }.takeLast(MAX_SAVED_PRESETS)
+        }.getOrDefault(emptyList())
+
+    private fun persistSavedPresets(presets: List<EqSavedPreset>): Boolean =
+        runCatching {
+            val array = JSONArray()
+            presets.takeLast(MAX_SAVED_PRESETS).forEach { preset ->
+                val frequencies = JSONArray().apply {
+                    preset.centerFrequenciesHz.forEach(::put)
+                }
+                val levels = JSONArray().apply {
+                    preset.levelsMb.forEach(::put)
+                }
+                array.put(
+                    JSONObject()
+                        .put("id", preset.id)
+                        .put("name", preset.name.take(MAX_PRESET_NAME_LENGTH))
+                        .put("frequenciesHz", frequencies)
+                        .put("levelsMb", levels)
+                        .put("createdAtMillis", preset.createdAtMillis)
+                )
+            }
+            prefs.edit().putString(KEY_SAVED_PRESETS, array.toString()).commit()
+        }.getOrDefault(false)
+
+    @Synchronized
     fun setHeadroomEnabled(enabled: Boolean): Boolean {
         val effect = equalizer ?: return false
         val requestedLevels = _state.value.bands.map { it.levelMb }
@@ -131,6 +242,7 @@ class LocalEqualizer private constructor(context: Context) {
         if (effect == null) {
             _state.value = EqState(
                 available = false,
+                savedPresets = readSavedPresets(),
                 reason = "Android no expuso un ecualizador global en esta sesión de audio."
             )
             return
@@ -156,6 +268,7 @@ class LocalEqualizer private constructor(context: Context) {
             releaseEffect()
             _state.value = EqState(
                 available = false,
+                savedPresets = readSavedPresets(),
                 reason = "El sistema de audio rechazó los parámetros del ecualizador."
             )
             return
@@ -175,6 +288,7 @@ class LocalEqualizer private constructor(context: Context) {
             maxLevelMb = maxLevelMb,
             headroomEnabled = headroomEnabled,
             headroomReductionMb = EqCurves.headroomReductionMb(levels, headroomEnabled),
+            savedPresets = readSavedPresets(),
             reason = null
         )
     }
@@ -229,6 +343,9 @@ class LocalEqualizer private constructor(context: Context) {
         private const val KEY_PROFILE = "profile"
         private const val KEY_CUSTOM_LEVELS = "custom_levels"
         private const val KEY_HEADROOM = "headroom_enabled"
+        private const val KEY_SAVED_PRESETS = "saved_presets"
+        private const val MAX_SAVED_PRESETS = 20
+        private const val MAX_PRESET_NAME_LENGTH = 32
 
         @Volatile
         private var instance: LocalEqualizer? = null
