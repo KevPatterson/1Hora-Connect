@@ -135,10 +135,6 @@ class BatteryAutonomyTracker(context: Context) {
     }
 
     /**
-     * Rompe la ventana de estimación cuando se pierde la conexión. El historial de sesiones
-     * permanece intacto, pero no calculamos una tasa de descarga atravesando horas sin HFP.
-     */
-    /**
      * Starts a fresh live-estimation window without deleting prior local observations. Older
      * samples remain available for future history features but cannot influence the new slope.
      */
