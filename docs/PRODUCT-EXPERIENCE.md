@@ -38,6 +38,15 @@ La interfaz de 1Hora Connect debe igualar o superar la sensación de producto te
 - Texto explícito de que es procesamiento local del teléfono, no del DSP de los AUT212, y de que puede no aplicarse en todas las rutas Bluetooth.
 - Tarjetas informativas para ANC/ambiente, modo gaming y perfiles en el DSP marcadas como no disponibles o sin protocolo.
 
+### Mente
+- Cinco objetivos: Concentración, Atención · TDAH, Dormir, Relajarse y Meditar.
+- Actividades agrupadas por objetivo y temporizadores de 15, 25, 50, 90 minutos o continuo.
+- Selector de siete perfiles espectrales independiente de cada objetivo; la preferencia se guarda por modo.
+- El modo de sueño reduce el nivel digital durante el último minuto de una sesión temporizada.
+- La evidencia sobre ruido blanco/rosa para atención es modesta y se concentra en muestras jóvenes; no se anuncia eficacia clínica.
+- La sección genera ruido coloreado localmente. Los ambientes grabados de lluvia, viento, olas o bosque aún no se empaquetan; su biblioteca CC0 está documentada por separado.
+- No se aplica modulación de 16 Hz al ruido: el estudio de música modulada no valida esa extrapolación.
+
 ### Historial
 - Selector de modo comparable (Izquierdo / Derecho / Ambos).
 - Panel de tendencia: porcentaje de autonomía retenida frente a la línea base personal, línea base, reciente, sesiones válidas y confianza; estado de aprendizaje con progreso 0–3 cuando faltan sesiones.
@@ -59,7 +68,8 @@ La interfaz de 1Hora Connect debe igualar o superar la sensación de producto te
 - No usar el mismo estado visual para funciones activas y experimentales.
 - No mostrar botones que no ejecutan acciones.
 - Jerarquía: dispositivo y batería primero; configuración y diagnóstico después.
-- La pantalla principal comunica el estado en pocos segundos.\n- Mind Audio presenta el espectro activo y el estado real del reproductor, sin simular grabaciones de lluvia/naturaleza ni eficacia clínica.
+- La pantalla principal comunica el estado en pocos segundos.
+- Mind Audio presenta el espectro activo y el estado real del reproductor, sin simular grabaciones de lluvia/naturaleza ni eficacia clínica.
 - El porcentaje no aparece como lectura actual hasta recibir un evento HFP válido.
 - Experiencia coherente al desconectar auriculares, denegar permisos, rotar, falta de notificaciones o ecualizador no disponible.
 - Verificar en dispositivo: escalado de fuente, contraste en ambos temas, TalkBack, objetivos táctiles ≥ 44 dp y animaciones reducidas.
