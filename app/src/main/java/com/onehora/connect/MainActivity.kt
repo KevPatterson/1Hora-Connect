@@ -309,6 +309,16 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         showToast(if (enabled) "Ecualizador local activado" else "Ecualizador local desactivado")
                                     }
                                 },
+                                onToggleHeadroom = { enabled ->
+                                    if (!equalizer.setHeadroomEnabled(enabled)) {
+                                        showToast("No se pudo aplicar la compensación de headroom")
+                                    } else {
+                                        showToast(
+                                            if (enabled) "Compensación de headroom activada"
+                                            else "Compensación de headroom desactivada"
+                                        )
+                                    }
+                                },
                                 onSelectProfile = { profile ->
                                     if (!equalizer.selectProfile(profile)) {
                                         showToast("No se pudo aplicar el perfil")
