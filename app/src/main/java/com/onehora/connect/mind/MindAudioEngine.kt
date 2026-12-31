@@ -6,7 +6,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.AudioManager
 import android.media.AudioFocusRequest
-import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.random.Random
 
 enum class MindMode(val title: String, val subtitle: String) {
     FOCUS("Concentración", "Trabajo profundo, lectura y estudio"),
@@ -50,19 +48,16 @@ data class MindPlaybackState(
     val isPaused: Boolean = false,
     val mode: MindMode = MindMode.FOCUS,
     val activity: MindActivity = MindActivity.DEEP_WORK,
+    val durationMinutes: Int = 25,
     val remainingMillis: Long? = null,
     val intensity: Float = 0.08f,
     val volume: Float = 0.35f,
     val error: String? = null
 )
 
-/**
- * Original procedural ambient audio generated locally. These are soundscapes, not
- * Brain.fm recordings, clinical treatment, EEG stimulation, or medically validated tracks.
- */
+/** Original procedural ambient audio generated locally; not a clinical treatment or validated neurostimulation. */
 class MindAudioEngine private constructor(context: Context) {
-    private val appContext = context.applicationContext
-    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutableState = MutableStateFlow(MindPlaybackState())
     val state: StateFlow<MindPlaybackState> = mutableState.asStateFlow()
@@ -74,8 +69,24 @@ class MindAudioEngine private constructor(context: Context) {
     private var timerJob: Job? = null
     private var focusRequest: AudioFocusRequest? = null
 
-    @Synchronized
-    fun start(activity: MindActivity, durationMinutes: Int, intensity: Float, volume: Float): Boolean {
+    @Synchronized fun selectMode(mode: MindMode) {
+        val activity = MindActivity.values().first { it.mode == mode }
+        mutableState.value = mutableState.value.copy(mode = mode, activity = activity)
+    }
+
+    @Synchronized fun selectActivity(activity: MindActivity) {
+        mutableState.value = mutableState.value.copy(mode = activity.mode, activity = activity)
+    }
+
+    @Synchronized fun setDuration(minutes: Int) {
+        mutableState.value = mutableState.value.copy(durationMinutes = minutes.coerceIn(0, 240))
+    }
+
+    @Synchronized fun setIntensity(value: Float) {
+        mutableState.value = mutableState.value.copy(intensity = value.coerceIn(0f, 0.18f))
+    }
+
+    @Synchronized fun start(activity: MindActivity, durationMinutes: Int, intensity: Float, volume: Float): Boolean {
         stopInternal()
         val mode = activity.mode
         val safeIntensity = intensity.coerceIn(0f, 0.18f)
@@ -90,9 +101,7 @@ class MindAudioEngine private constructor(context: Context) {
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                 .build()
-            val minBytes = AudioTrack.getMinBufferSize(
-                SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
-            )
+            val minBytes = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
             require(minBytes > 0) { "Android no pudo preparar la salida de audio." }
             val created = AudioTrack.Builder()
                 .setAudioAttributes(attributes)
@@ -100,19 +109,15 @@ class MindAudioEngine private constructor(context: Context) {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .setBufferSizeInBytes(maxOf(minBytes * 2, 16_384))
                 .build()
-            require(created.state == AudioTrack.STATE_INITIALIZED) {
-                "Android no pudo inicializar el reproductor."
-            }
+            require(created.state == AudioTrack.STATE_INITIALIZED) { "Android no pudo inicializar el reproductor." }
             created.setVolume(safeVolume)
             val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(attributes)
                 .setOnAudioFocusChangeListener { change ->
                     when (change) {
-                        AudioManager.AUDIOFOCUS_LOSS,
-                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause()
+                        AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause()
                         AudioManager.AUDIOFOCUS_GAIN -> resume()
-                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ->
-                            runCatching { track?.setVolume(safeVolume * 0.35f) }
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> runCatching { track?.setVolume(safeVolume * 0.35f) }
                     }
                 }.build()
             if (audioManager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -124,17 +129,14 @@ class MindAudioEngine private constructor(context: Context) {
             track = created
             rendering = true
             paused = false
-            mutableState.value = MindPlaybackState(
-                isPlaying = true,
-                mode = mode,
-                activity = activity,
+            mutableState.value = mutableState.value.copy(
+                isPlaying = true, isPaused = false, mode = mode, activity = activity,
+                durationMinutes = durationMinutes,
                 remainingMillis = if (durationMinutes <= 0) null else durationMinutes * 60_000L,
-                intensity = safeIntensity,
-                volume = safeVolume
+                intensity = safeIntensity, volume = safeVolume, error = null
             )
-            renderThread = Thread({
-                renderLoop(created, mode, safeIntensity)
-            }, "1Hora-MindAudio").apply { priority = Thread.NORM_PRIORITY; start() }
+            renderThread = Thread({ renderLoop(created, mode, safeIntensity) }, "1Hora-MindAudio")
+                .apply { priority = Thread.NORM_PRIORITY; start() }
             timerJob = if (durationMinutes > 0) scope.launch {
                 while (rendering && mutableState.value.remainingMillis != null) {
                     delay(1_000)
@@ -148,40 +150,35 @@ class MindAudioEngine private constructor(context: Context) {
             true
         } catch (error: Exception) {
             stopInternal()
-            mutableState.value = MindPlaybackState(error = error.message ?: "No se pudo iniciar el audio.")
+            mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = false, error = error.message ?: "No se pudo iniciar el audio.")
             false
         }
     }
 
-    @Synchronized
-    fun pause() {
+    @Synchronized fun pause() {
         if (!rendering || paused) return
         paused = true
         runCatching { track?.pause() }
         mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = true)
     }
 
-    @Synchronized
-    fun resume() {
+    @Synchronized fun resume() {
         if (!rendering || !paused) return
-        val result = runCatching { track?.play() }.isSuccess
-        if (result) {
+        if (runCatching { track?.play() }.isSuccess) {
             paused = false
             mutableState.value = mutableState.value.copy(isPlaying = true, isPaused = false)
         }
     }
 
-    @Synchronized
-    fun setVolume(value: Float) {
+    @Synchronized fun setVolume(value: Float) {
         val safe = value.coerceIn(0.05f, 0.7f)
         runCatching { track?.setVolume(safe) }
         mutableState.value = mutableState.value.copy(volume = safe)
     }
 
-    @Synchronized
-    fun stop() {
+    @Synchronized fun stop() {
         stopInternal()
-        mutableState.value = MindPlaybackState()
+        mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = false, remainingMillis = null)
     }
 
     private fun stopInternal() {
@@ -209,7 +206,7 @@ class MindAudioEngine private constructor(context: Context) {
         var randomState = 0x13579BDF
         while (rendering && !Thread.currentThread().isInterrupted) {
             if (paused) {
-                Thread.sleep(40)
+                try { Thread.sleep(40) } catch (_: InterruptedException) { break }
                 continue
             }
             for (i in 0 until frames) {
@@ -219,17 +216,12 @@ class MindAudioEngine private constructor(context: Context) {
                 pink = pink * 0.985 + white * 0.015
                 brown = (brown + white * 0.0025).coerceIn(-0.8, 0.8)
                 val root = when ((t / 12.0).toInt() % 4) {
-                    0 -> 110.0
-                    1 -> 98.0
-                    2 -> 130.81
-                    else -> 87.31
+                    0 -> 110.0; 1 -> 98.0; 2 -> 130.81; else -> 87.31
                 }
-                val pad = (
-                    sin(2.0 * PI * root * t) * 0.42 +
+                val pad = sin(2.0 * PI * root * t) * 0.42 +
                     sin(2.0 * PI * root * 1.25 * t) * 0.22 +
                     sin(2.0 * PI * root * 1.5 * t) * 0.18 +
                     sin(2.0 * PI * root * 2.0 * t) * 0.08
-                )
                 val slowBreath = 0.78 + 0.22 * sin(2.0 * PI * 0.085 * t)
                 val texture = when (mode) {
                     MindMode.SLEEP -> brown * 0.20
@@ -238,24 +230,19 @@ class MindAudioEngine private constructor(context: Context) {
                     else -> pink * 0.035
                 }
                 val padLevel = when (mode) {
-                    MindMode.SLEEP -> 0.10
-                    MindMode.RELAX -> 0.13
-                    MindMode.MEDITATE -> 0.12
-                    else -> 0.16
+                    MindMode.SLEEP -> 0.10; MindMode.RELAX -> 0.13
+                    MindMode.MEDITATE -> 0.12; else -> 0.16
                 }
                 val modulation = if (mode == MindMode.ADHD_FOCUS) {
                     1.0 - intensity * (0.5 - 0.5 * sin(2.0 * PI * 16.0 * t))
-                } else {
-                    slowBreath
-                }
-                val sample = ((pad * padLevel * modulation) + texture).coerceIn(-0.85, 0.85)
+                } else slowBreath
+                val sample = (pad * padLevel * modulation + texture).coerceIn(-0.85, 0.85)
                 val pcm = (sample * 24_000.0).toInt().coerceIn(-32_000, 32_000).toShort()
                 buffer[i * 2] = pcm
                 buffer[i * 2 + 1] = pcm
                 frame++
             }
-            val written = output.write(buffer, 0, buffer.size, AudioTrack.WRITE_BLOCKING)
-            if (written < 0) break
+            if (output.write(buffer, 0, buffer.size, AudioTrack.WRITE_BLOCKING) < 0) break
         }
     }
 
