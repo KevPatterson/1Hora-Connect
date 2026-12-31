@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onehora.connect.R
 import com.onehora.connect.bluetooth.Aut212Status
 
 enum class AppSection(val label: String, val number: String) {
@@ -82,10 +84,14 @@ internal fun AppHeader(status: Aut212Status, isTracking: Boolean) {
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(palette.accent),
+                    .background(palette.panelRaised),
                 contentAlignment = Alignment.Center
             ) {
-                Text("1", color = palette.onAccent, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp)
+                )
             }
             Spacer(Modifier.size(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
