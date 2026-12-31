@@ -281,7 +281,7 @@ private fun DeviceHero(status: Aut212Status) {
                     "WIRELESS AUDIO",
                     color = muted,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 1.4.sp
                 )
             }
@@ -327,7 +327,7 @@ private fun DeviceHero(status: Aut212Status) {
             Text(
                 "PRODUCT SERIES",
                 color = Color(0xFFD59A7D),
-                fontSize = 9.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
                 modifier = Modifier.padding(bottom = 7.dp),
@@ -421,7 +421,7 @@ private fun BatteryCard(status: Aut212Status) {
                     Text(
                         "Último informe: ${formatClock(timestamp)} · ${formatRelativeAge(timestamp, nowMillis)}",
                         color = palette.textTertiary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         lineHeight = 15.sp
                     )
                 }
