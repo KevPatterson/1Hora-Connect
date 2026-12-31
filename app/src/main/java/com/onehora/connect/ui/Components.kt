@@ -27,6 +27,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -160,11 +166,13 @@ internal fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit) {
                 selected = active,
                 onClick = { onSelect(item) },
                 icon = {
-                    Text(
-                        item.number,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    val image = when (item) {
+                        AppSection.DEVICE -> Icons.Outlined.Headphones
+                        AppSection.SOUND -> Icons.Outlined.GraphicEq
+                        AppSection.HISTORY -> Icons.Outlined.History
+                        AppSection.SYSTEM -> Icons.Outlined.Settings
+                    }
+                    Icon(imageVector = image, contentDescription = null)
                 },
                 label = { Text(item.label, fontSize = 12.sp, maxLines = 1) },
                 alwaysShowLabel = true,
