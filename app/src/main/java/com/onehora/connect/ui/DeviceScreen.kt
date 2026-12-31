@@ -1,7 +1,6 @@
 package com.onehora.connect.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,12 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.onehora.connect.R
 import com.onehora.connect.battery.AutonomyEstimate
 import com.onehora.connect.battery.BatterySession
 import com.onehora.connect.battery.EarbudMode
@@ -199,63 +195,67 @@ internal fun DeviceScreen(
 @Composable
 private fun DeviceHero(status: Aut212Status) {
     val palette = LocalOneHoraPalette.current
+    val porcelain = Color(0xFFF8F9F6)
+    val ink = Color(0xFF1B2526)
+    val mutedInk = Color(0xFF53615B)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(205.dp)
+            .height(226.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(palette.heroPanel)
-            .border(1.dp, palette.line, RoundedCornerShape(22.dp))
+            .background(porcelain)
+            .border(1.dp, Color(0xFFDCE2DC), RoundedCornerShape(22.dp))
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val railColor = if (status.isConnected) palette.accent else palette.line
-            val y = 22.dp.toPx()
-            val left = size.width * 0.58f
-            val segment = 15.dp.toPx()
-            val gap = 6.dp.toPx()
+            val railColor = if (status.isConnected) palette.accentStrong else Color(0xFF87928B)
+            val y = 13.dp.toPx()
+            val left = size.width * 0.73f
+            val segment = 12.dp.toPx()
+            val gap = 5.dp.toPx()
             repeat(4) { index ->
                 val x = left + index * (segment + gap)
                 drawLine(
-                    color = if (status.isConnected || index == 0) railColor else palette.line.copy(alpha = 0.55f),
+                    color = if (status.isConnected || index == 0) railColor else Color(0xFFD0D8D1),
                     start = Offset(x, y),
                     end = Offset(x + segment, y),
-                    strokeWidth = 2.dp.toPx()
+                    strokeWidth = 1.8.dp.toPx()
                 )
             }
         }
-        Image(
-            painter = painterResource(R.drawable.aut212_product_alt),
-            contentDescription = "Fotografía real de los auriculares 1Hora AUT212",
-            contentScale = ContentScale.Fit,
+
+        AnimatedAut212EarbudsArtwork(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
-                .align(Alignment.Center)
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .height(174.dp)
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 12.dp, vertical = 17.dp)
         )
+
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 15.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 "1HORA-AUT212",
-                color = palette.textPrimary,
+                color = ink,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 letterSpacing = 1.1.sp
             )
             Text(
-                if (status.isConnected) "Bluetooth clásico · Perfil HFP activo" else "Auriculares inalámbricos",
-                color = palette.textSecondary,
+                if (status.isConnected) "Bluetooth clásico · Perfil HFP activo"
+                else "Auriculares reales · mostrados sin estuche",
+                color = mutedInk,
                 fontSize = 10.sp
             )
         }
         Text(
-            "FOTO REAL",
-            color = palette.textSecondary,
-            fontSize = 9.sp,
-            letterSpacing = 1.0.sp,
-            modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+            "VISTA DE PRODUCTO",
+            color = mutedInk,
+            fontSize = 8.sp,
+            letterSpacing = 0.9.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 18.dp)
         )
     }
 }
