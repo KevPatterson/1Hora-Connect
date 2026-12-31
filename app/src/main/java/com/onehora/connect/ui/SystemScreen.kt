@@ -88,7 +88,7 @@ internal fun SystemScreen(
             Text(
                 "Automático sigue el tema claro u oscuro del sistema. La preferencia se guarda en este teléfono.",
                 color = palette.textSecondary,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
         }
@@ -155,7 +155,7 @@ internal fun SystemScreen(
                                 "Denegado o no solicitado. Android 13 o superior lo necesita para mostrar la notificación del seguimiento."
                             },
                             color = palette.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
                     }
@@ -201,13 +201,13 @@ internal fun SystemScreen(
             Text(
                 "No se guardan direcciones MAC ni identificadores del dispositivo. Las sesiones contienen modo, horas, porcentaje y motivos de interrupción. La app no declara permiso de Internet ni escanea dispositivos BLE. El inspector GATT solo abre una conexión temporal al AUT212 ya identificado por HFP cuando el usuario lo solicita; no escribe ni envía comandos al auricular.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 17.sp
             )
             Text(
                 "Las copias de seguridad en la nube y la transferencia entre dispositivos están excluidas para los datos de la app.",
                 color = palette.textTertiary,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
         }
@@ -218,7 +218,7 @@ internal fun SystemScreen(
                 Text(
                     "Copia los datos técnicos visibles de esta sesión. No incluye direcciones MAC ni registros privados del sistema.",
                     color = palette.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
                 PrimaryButton("Copiar diagnóstico", onCopyDiagnostics)
@@ -228,7 +228,7 @@ internal fun SystemScreen(
         Text(
             "1Hora Connect 0.1.0 · Documentación técnica en la carpeta docs del proyecto.",
             color = palette.textTertiary,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 15.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
@@ -256,7 +256,7 @@ private fun RowScope.ThemeChip(label: String, selected: Boolean, onClick: () -> 
         Text(
             label,
             color = if (selected) palette.accentStrong else palette.textSecondary,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -330,7 +330,7 @@ private fun GattInspectorPanel(
             Text(
                 "Conecta primero los AUT212 mediante Bluetooth desde Android. La inspección no inicia un escaneo ni un emparejamiento.",
                 color = palette.warning,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
         }
@@ -347,7 +347,7 @@ private fun GattInspectorPanel(
                 "BATTERY LEVEL ESTÁNDAR",
                 color = palette.accent,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 letterSpacing = 1.2.sp
             )
             state.batteryReadings.forEach { reading ->
@@ -361,7 +361,7 @@ private fun GattInspectorPanel(
                     Text(
                         reading.detail,
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp
                     )
                 }
@@ -369,7 +369,7 @@ private fun GattInspectorPanel(
             Text(
                 "Este valor GATT no se mezcla con HFP ni se atribuye a izquierda, derecha o estuche. La identificación del componente sigue pendiente.",
                 color = palette.warning,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
         }
@@ -380,7 +380,7 @@ private fun GattInspectorPanel(
                 "SERVICIOS Y CARACTERÍSTICAS",
                 color = palette.accent,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 letterSpacing = 1.2.sp
             )
             state.services.forEachIndexed { index, service ->
@@ -394,7 +394,7 @@ private fun GattInspectorPanel(
                     Text(
                         service.uuid,
                         color = palette.textTertiary,
-                        fontSize = 10.sp
+                        fontSize = 12.sp
                     )
                     service.characteristics.forEach { characteristic ->
                         Column(
@@ -404,12 +404,12 @@ private fun GattInspectorPanel(
                             Text(
                                 "${characteristic.name} · ${characteristic.uuid}",
                                 color = palette.textSecondary,
-                                fontSize = 11.sp
+                                fontSize = 12.sp
                             )
                             Text(
                                 characteristic.properties.joinToString(" · "),
                                 color = palette.textTertiary,
-                                fontSize = 9.sp
+                                fontSize = 12.sp
                             )
                         }
                     }
