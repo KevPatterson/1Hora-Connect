@@ -4,13 +4,13 @@
 Android native app, Kotlin + Jetpack Compose + Material 3. Not a web app and not an iOS app.
 
 ## Product
-1Hora Connect is a companion app for the 1Hora AUT212 earbuds. Its purpose is to expose verified device state, observe HFP battery reports, estimate autonomy from real local samples, record explicit usage sessions, and provide a local Android audio equalizer where the platform effect is available.
+1Hora Connect is a companion app for the 1Hora AUT212 earbuds. Its purpose is to expose verified device state, observe HFP battery reports, estimate autonomy from real local samples, record explicit usage sessions, provide a local Android audio equalizer where the platform effect is available, and offer an offline Mind Audio experience with selectable colored-noise generators.
 
 ## Audience
 People using 1Hora AUT212 with Android phones. They need to understand connection and battery quickly without knowing Bluetooth protocol terminology. The initial physical validation target is Samsung Galaxy S24 FE / One UI.
 
 ## Product mode
-Operate. The user enters to check status or perform a task, not to browse content.
+Operate + intentional listening. The user can check device state and perform device tasks, or enter Mind Audio to select a mental activity and a sound spectrum for a timed listening session.
 
 ## Technical truth and limits
 - Battery reports were observed in HFP +IPHONEACCEV, with discrete raw values mapped by Android to 10% increments.
@@ -18,6 +18,8 @@ Operate. The user enters to check status or perform a task, not to browse conten
 - No verified charging-case telemetry.
 - No verified BLE/GATT service or proprietary write protocol for EQ, ANC, gaming mode, gesture remapping, or OTA.
 - The Android equalizer is local to the phone audio session and must not be described as an earbud DSP control.
+- Mind Audio generates white, pink, brown, blue, violet, approximate grey and app-defined green noise locally. Its spectral profiles are not clinical treatments; evidence for ADHD attention is limited mainly to small white/pink noise effects in younger samples.
+- The grey and green profiles are explicitly approximate / app-defined, not universal acoustic standards. The volume control is not an SPL meter.
 - Do not invent measurements, protocol support, or capabilities.
 - Local data only; no cloud sync and no Internet permission.
 
