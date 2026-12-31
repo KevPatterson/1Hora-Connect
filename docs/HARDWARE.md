@@ -1,20 +1,20 @@
-# Hardware findings — 1Hora AUT212
+# Hallazgos de hardware — 1Hora AUT212
 
-## Identified product
+## Producto identificado
 
-- Product tested: 1Hora AUT212 true-wireless earbuds.
-- Bluetooth name observed by the user: `1HORA-AUT212`.
-- Bluetooth Classic BR/EDR activity was observed in HCI snoop captures from a Samsung Galaxy S24 FE.
-- Remote HCI company identifier observed: `0x0642` (Bluetrum).
-- Prior hardware research associated the product with the Bluetrum AB5716D family and Jinxuan Electronics. The HCI company identifier identifies a Bluetooth company namespace; by itself it does not prove the exact silicon or firmware revision.
+- Producto probado: auriculares true-wireless 1Hora AUT212.
+- Nombre Bluetooth observado por el usuario: `1HORA-AUT212`.
+- Se observó actividad Bluetooth Classic BR/EDR en capturas HCI snoop de un Samsung Galaxy S24 FE.
+- Identificador de compañía HCI remoto observado: `0x0642` (Bluetrum).
+- Investigación previa de hardware asoció el producto con la familia Bluetrum AB5716D y Jinxuan Electronics. El identificador de compañía HCI identifica un espacio de nombres de compañía Bluetooth; por sí solo no demuestra el silicio exacto ni la revisión de firmware.
 
-## Behavior observed in the supplied captures
+## Comportamiento observado en las capturas disponibles
 
-- HFP, A2DP and AVRCP traffic was present.
-- The accessory sent the HFP vendor-specific battery command `+IPHONEACCEV=1,1,9` in the supplied sessions.
-- With one earbud removed from the case at a time, the user observed that Samsung Bluetooth settings show the battery of the connected earbud. The HCI captures show the battery indication in both single-earbud sessions.
-- AVRCP pass-through commands observed: Play `0x44`, Pause `0x46`, Forward `0x4B`, Backward `0x4C`.
-- The user observed automatic connection from the charging case to the Samsung phone.
+- Había tráfico HFP, A2DP y AVRCP.
+- El accesorio envió el comando vendor-specific HFP `+IPHONEACCEV=1,1,9` en las sesiones disponibles. En una prueba posterior con el auricular derecho solo se observó `+IPHONEACCEV=1,1,8` (90 %).
+- Con un solo auricular fuera del estuche cada vez, el usuario observó que los ajustes Bluetooth de Samsung muestran la batería del auricular conectado. Las capturas HCI muestran el indicador de batería en ambas sesiones de un solo auricular.
+- Comandos AVRCP pass-through observados: Play `0x44`, Pausa `0x46`, Siguiente `0x4B`, Anterior `0x4C`.
+- El usuario observó conexión automática del estuche de carga al teléfono Samsung.
 
 ## Fuentes primarias del hardware
 
@@ -22,9 +22,9 @@
 - [Página oficial de Bluetrum AB5716D](https://service.bluetrum.com/product/showproduct.php?id=701): describe capacidades de la familia de módulos, incluyendo BR/EDR/BLE y funciones DSP/EQ. Esta ficha sirve para conocer el potencial del módulo, no para afirmar que el firmware AUT212 expone todas esas funciones.
 - [Bluetooth SIG — Assigned Numbers](https://www.bluetooth.com/specifications/assigned-numbers/): referencia para interpretar el Company Identifier HCI `0x0642` (Bluetrum) y el identificador de Apple `0x004C` usado por la extensión HFP `+IPHONEACCEV`.
 
-## Important limits
+## Límites importantes
 
-- The two single-earbud sessions reported the same logical Bluetooth identity. The HFP battery event contains no left/right label. The app therefore displays the battery for the connected AUT212 endpoint; it does not pretend to expose two independent values at once.
-- The case battery has not been observed in HFP or another public protocol in these captures.
-- No usable ATT/GATT exchange or AUT212 GATT service map was found in the captures. This does not prove that the product never uses BLE.
-- Firmware update, ANC, in-earbud EQ, gaming/low-latency and proprietary controls remain undocumented and must not be invoked with guessed commands.
+- Las dos sesiones de un solo auricular informaron la misma identidad lógica Bluetooth. El evento HFP de batería no contiene etiqueta izquierda/derecha. Por eso la app muestra la batería del endpoint AUT212 conectado y no finge exponer dos valores independientes a la vez. Las sesiones de autonomía piden al usuario que declare el modo (`Izquierdo`, `Derecho` o `Ambos`).
+- La batería del estuche no se ha observado por HFP ni por otro protocolo público en estas capturas.
+- No se encontró intercambio ATT/GATT utilizable ni mapa de servicios GATT del AUT212 en las capturas. Esto no demuestra que el producto nunca use BLE.
+- La actualización de firmware, ANC, EQ dentro del auricular, modo gaming/baja latencia y controles propietarios siguen sin documentar y no deben invocarse con comandos adivinados.

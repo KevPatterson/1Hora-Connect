@@ -1,73 +1,73 @@
-# Bluetooth protocol observations
+# Observaciones del protocolo Bluetooth
 
-## Profiles and transports
+## Perfiles y transportes
 
-The supplied captures show Bluetooth Classic (BR/EDR) activity with these standard profile protocols:
+Las capturas disponibles muestran actividad de Bluetooth Classic (BR/EDR) con estos protocolos estándar:
 
-| PSM | Protocol | Role |
+| PSM | Protocolo | Uso |
 |---|---|---|
-| `0x0001` | SDP | Service discovery |
-| `0x0003` | RFCOMM | HFP control channel |
-| `0x0017` | AVCTP | AVRCP media control |
-| `0x0019` | AVDTP | A2DP audio negotiation |
+| `0x0001` | SDP | Descubrimiento de servicios |
+| `0x0003` | RFCOMM | Canal de control HFP |
+| `0x0017` | AVCTP | Control multimedia AVRCP |
+| `0x0019` | AVDTP | Negociación de audio A2DP |
 
-Observed A2DP codec: AAC. Observed HFP wideband speech codec: mSBC. These are capture observations, not a claim that every phone/session will negotiate the same codecs.
+Códec A2DP observado: AAC. Códec de voz de banda ancha HFP observado: mSBC. Son observaciones de captura, no una afirmación de que todos los teléfonos o sesiones negocien los mismos códecs.
 
-## HFP battery command
+## Comando de batería HFP
 
-The supplied captures contain:
+Las capturas contienen:
 
 ```text
 AT+IPHONEACCEV=1,1,9  # capturas anteriores: 100 %
-AT+IPHONEACCEV=1,1,8  # nueva prueba derecho: 90 %
+AT+IPHONEACCEV=1,1,8  # prueba nueva con el auricular derecho: 90 %
 ```
 
-Interpretation:
+Interpretación:
 
-1. `1`: number of indicator key/value pairs.
-2. `1`: Apple accessory battery indicator type.
-3. `8` or `9`: raw battery indicator value (`8` was captured at 90% on the right-only test; `9` was captured at 100% in earlier tests).
+1. `1`: número de pares indicador/valor.
+2. `1`: tipo de indicador de batería de accesorio Apple.
+3. `8` o `9`: valor bruto del indicador (`8` se capturó con 90 % en la prueba solo-derecho; `9` se capturó con 100 % en pruebas anteriores).
 
-AOSP's parser accepts raw values from 0 through 9 and converts them using:
+El analizador de AOSP acepta valores brutos de 0 a 9 y los convierte mediante:
 
 ```text
 percent = (rawValue + 1) * 10
 ```
 
-Thus 0 → 10%, 1 → 20%, …, 8 → 90%, 9 → 100%. Both 9 and 8 have now been observed in AUT212 captures; the 8 was captured with only the right earbud outside the case and matched the 90% shown in Samsung Settings. This is the mapping implemented in `IphoneAccevBatteryParser`.
+Por tanto, 0 → 10 %, 1 → 20 %, …, 8 → 90 %, 9 → 100 %. Tanto 9 como 8 se han observado ya en capturas del AUT212; el 8 se capturó con solo el auricular derecho fuera del estuche y coincidió con el 90 % que mostraban los ajustes de Samsung. Esta es la conversión implementada en `IphoneAccevBatteryParser`.
 
-## Capture direction and accessory origin
+## Dirección de captura y origen del comando
 
-In the 90% right-only capture, the ACL record containing `AT+IPHONEACCEV=1,1,8` has BTSnoop `flags = 1`. For HCI ACL records, this means a packet received by the host from the controller (controller → host); Android's BTSnoop writer sets the flag from `is_received`.
+En la captura con 90 % solo-derecho, el registro ACL que contiene `AT+IPHONEACCEV=1,1,8` tiene BTSnoop `flags = 1`. En registros HCI ACL esto significa paquete recibido por el host desde el controlador (controlador → host); el escritor BTSnoop de Android establece el flag a partir de `is_received`.
 
-Apple's accessory guidelines identify the headset accessory as the initiator of `AT+IPHONEACCEV`. Together, the capture direction and protocol definition establish that the AUT212 sent the battery report to the phone.
+Las guías de accesorios de Apple identifican al accesorio (los auriculares) como iniciador de `AT+IPHONEACCEV`. La dirección de captura y la definición del protocolo establecen que el AUT212 envió el informe de batería al teléfono.
 
-References:
+Referencias:
 - https://android.googlesource.com/platform/system/bt/+/sdk-release/hci/src/btsnoop.cc
 - https://www.bluetooth.com/wp-content/uploads/attachments/BluetoothDesignGuidelines.pdf
 
-## Public Android event
+## Evento público de Android
 
-Android exposes `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT` and public extras for the remote `BluetoothDevice`, command name, command type and argument array. The command name `+IPHONEACCEV` itself is marked hidden in AOSP source, so this app uses the observed command string rather than referencing a hidden SDK constant.
+Android expone `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT` y extras públicos para el `BluetoothDevice` remoto, nombre de comando, tipo de comando y matriz de argumentos. El nombre `+IPHONEACCEV` está marcado como oculto en el código de AOSP, así que la app usa la cadena observada en lugar de una constante oculta del SDK.
 
-The command is Apple-defined and the HFP vendor-event category uses Apple's Bluetooth company identifier (76). This is distinct from the HCI company identifier 0x0642 observed for the remote Bluetrum device.
+El comando está definido por Apple y la categoría del evento vendor-specific usa el identificador de compañía Bluetooth de Apple (76). Es distinto del identificador de compañía HCI `0x0642` observado en el dispositivo Bluetrum remoto.
 
-The app filters for:
-- Action: `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`
-- Category: `BluetoothHeadset.VENDOR_SPECIFIC_HEADSET_EVENT_COMPANY_ID_CATEGORY + ".76"`
-- Command: `+IPHONEACCEV`
-- Type: `BluetoothHeadset.AT_CMD_TYPE_SET`
-- Battery indicator type: `1`
+La app filtra por:
+- Acción: `BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`
+- Categoría: `BluetoothHeadset.VENDOR_SPECIFIC_HEADSET_EVENT_COMPANY_ID_CATEGORY + ".76"`
+- Comando: `+IPHONEACCEV`
+- Tipo: `BluetoothHeadset.AT_CMD_TYPE_SET`
+- Tipo de indicador de batería: `1`
 
-The payload parser expects Android's HFP argument array: `[count, indicatorType, indicatorValue, ...]`.
+El analizador espera la matriz de argumentos HFP de Android: `[count, indicatorType, indicatorValue, ...]`.
 
-## AVRCP controls
+## Controles AVRCP
 
-| Pass Through operation | Opcode | Meaning |
+| Operación Pass Through | Opcode | Significado |
 |---|---:|---|
-| PLAY | `0x44` | Start/resume playback |
-| PAUSE | `0x46` | Pause playback |
-| FORWARD | `0x4B` | Next track |
-| BACKWARD | `0x4C` | Previous track |
+| PLAY | `0x44` | Iniciar o reanudar reproducción |
+| PAUSE | `0x46` | Pausar reproducción |
+| FORWARD | `0x4B` | Siguiente pista |
+| BACKWARD | `0x4C` | Pista anterior |
 
-The current app release documents these observations; mapping touch gestures to configuration actions is not implemented yet.
+La app actual muestra estas observaciones en la sección Dispositivo y en Sistema; la reasignación de gestos táctiles a acciones de configuración no está implementada porque no se ha descubierto un comando compatible en el dispositivo.
