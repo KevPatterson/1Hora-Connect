@@ -85,7 +85,7 @@ internal fun BatteryRing(percent: Int?) {
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-1).sp
             )
-            Text("HFP", color = palette.textSecondary, fontSize = 8.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+            Text("HFP", color = palette.textSecondary, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
