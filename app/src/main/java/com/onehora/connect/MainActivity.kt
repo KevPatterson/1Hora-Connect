@@ -335,6 +335,30 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                     if (!equalizer.setBandLevel(index, level)) {
                                         showToast("No se pudo aplicar el ajuste")
                                     }
+                                },
+                                onSavePreset = { name ->
+                                    equalizer.savePreset(name).also { saved ->
+                                        showToast(
+                                            if (saved) "Preset guardado en este teléfono"
+                                            else "No se pudo guardar el preset"
+                                        )
+                                    }
+                                },
+                                onApplySavedPreset = { id ->
+                                    equalizer.applySavedPreset(id).also { applied ->
+                                        showToast(
+                                            if (applied) "Preset aplicado"
+                                            else "No coincide con las bandas disponibles en este teléfono"
+                                        )
+                                    }
+                                },
+                                onDeleteSavedPreset = { id ->
+                                    equalizer.deleteSavedPreset(id).also { deleted ->
+                                        showToast(
+                                            if (deleted) "Preset eliminado"
+                                            else "No se pudo eliminar el preset"
+                                        )
+                                    }
                                 }
                             )
                             AppSection.HISTORY -> HistoryScreen(sessions = sessions)
