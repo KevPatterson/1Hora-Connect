@@ -25,15 +25,15 @@ import com.onehora.connect.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /**
- * Entrada cinematográfica de los AUT212 reales.
+ * Ilustración animada de los dos AUT212 originales.
  *
- * Mantiene la proporción de los PNG originales, reserva un margen para el bounding box rotado
- * y utiliza filtrado de alta calidad al escalar. La animación termina en reposo y respeta
- * Reduce Motion; no modifica el estado ni el comportamiento Bluetooth.
+ * Los PNG conservan su relación de aspecto y se dibujan dentro de un área segura calculada
+ * usando el bounding box rotado. Los desplazamientos iniciales también se limitan al espacio
+ * disponible, de modo que ningún fotograma se salga del Canvas, incluso en pantallas estrechas.
  */
 @Composable
 internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
@@ -65,9 +65,10 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
                 "Dos auriculares 1Hora AUT212 negros, fotografía real del producto sin el estuche."
         }
     ) {
-        // Cada imagen se ajusta dentro de una caja segura sin deformar su relación de aspecto.
-        val maxImageWidth = size.width * 0.42f
-        val maxImageHeight = size.height * 0.66f
+        // El tamaño queda limitado tanto por anchura como por altura: evita que se solapen
+        // y deja espacio suficiente para las rotaciones y el movimiento de entrada.
+        val maxImageWidth = size.width * 0.38f
+        val maxImageHeight = size.height * 0.42f
 
         fun fittedSize(bitmap: ImageBitmap): Size {
             val scale = min(
@@ -111,15 +112,14 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
                 y = center.y + travelY * travel
             )
 
-            // Sombra de contacto independiente: no se dibuja sobre los bordes del PNG.
-            val shadowAlpha = 0.08f + 0.12f * entry
+            // Sombra de contacto separada del PNG para no crear halos alrededor del producto.
             drawOval(
-                color = Color.Black.copy(alpha = shadowAlpha),
+                color = Color.Black.copy(alpha = 0.08f + 0.10f * entry),
                 topLeft = Offset(
-                    animatedCenter.x - width * 0.34f,
+                    animatedCenter.x - width * 0.31f,
                     animatedCenter.y + height * 0.34f
                 ),
-                size = Size(width * 0.68f, height * 0.10f)
+                size = Size(width * 0.62f, height * 0.09f)
             )
 
             withTransform({
@@ -148,7 +148,7 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
             }
         }
 
-        // Desfase corto entre ambos aterrizajes, sin enviar los PNG fuera del área visible.
+        // El auricular izquierdo aterriza primero; el derecho lo sigue con un pequeño desfase.
         val leftEntry = FastOutSlowInEasing.transform(
             (progress / 0.88f).coerceIn(0f, 1f)
         )
@@ -156,47 +156,68 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
             ((progress - 0.12f) / 0.88f).coerceIn(0f, 1f)
         )
 
-        val leftRotation = -5f
-        val rightRotation = 5f
-        // Reservamos el peor caso de la coreografía (20°) para que tampoco se recorte
-        // ningún píxel durante la entrada, cuando la imagen aún está rotada.
+        // Se usa el ángulo máximo de toda la animación, no solo el ángulo final.
         val leftBounds = rotatedHalfBounds(leftSize.width, leftSize.height, 20f)
         val rightBounds = rotatedHalfBounds(rightSize.width, rightSize.height, 20f)
-
-        // Los centros se calculan con la extensión real tras rotar cada imagen.
-        // Así el auricular derecho nunca queda cortado por el límite del Canvas.
         val horizontalMargin = size.width * 0.035f
+        val verticalMargin = size.height * 0.04f
+
         val leftCenterX = maxOf(
-            size.width * 0.275f,
+            size.width * 0.27f,
             leftBounds.width + horizontalMargin
         )
         val rightCenterX = minOf(
-            size.width * 0.725f,
+            size.width * 0.73f,
             size.width - rightBounds.width - horizontalMargin
         )
-        val centerY = size.height * 0.49f
+        val centerY = size.height * 0.50f
+
+        // El desplazamiento inicial se limita al espacio libre real en cada eje.
+        val leftTravelX = safeEarbudTravel(
+            requested = size.width * 0.045f,
+            available = leftCenterX - leftBounds.width - horizontalMargin
+        )
+        val rightTravelX = safeEarbudTravel(
+            requested = size.width * 0.045f,
+            available = size.width - rightCenterX - rightBounds.width - horizontalMargin
+        )
+        val leftTravelY = safeEarbudTravel(
+            requested = size.height * 0.08f,
+            available = centerY - leftBounds.height - verticalMargin
+        )
+        val rightTravelY = safeEarbudTravel(
+            requested = size.height * 0.08f,
+            available = size.height - centerY - rightBounds.height - verticalMargin
+        )
 
         drawEarbud(
             bitmap = leftBitmap,
             imageSize = leftSize,
-            center = Offset(leftCenterX, centerY + size.height * 0.015f),
+            center = Offset(leftCenterX, centerY + size.height * 0.01f),
             entry = leftEntry,
-            travelX = -size.width * 0.12f,
-            travelY = -size.height * 0.22f,
+            travelX = -leftTravelX,
+            travelY = -leftTravelY,
             initialRotation = -19f,
-            finalRotation = leftRotation,
+            finalRotation = -5f,
             initialScale = 0.82f
         )
         drawEarbud(
             bitmap = rightBitmap,
             imageSize = rightSize,
-            center = Offset(rightCenterX, centerY - size.height * 0.015f),
+            center = Offset(rightCenterX, centerY - size.height * 0.01f),
             entry = rightEntry,
-            travelX = size.width * 0.12f,
-            travelY = size.height * 0.20f,
+            travelX = rightTravelX,
+            travelY = rightTravelY,
             initialRotation = 20f,
-            finalRotation = rightRotation,
+            finalRotation = 5f,
             initialScale = 0.82f
         )
     }
 }
+
+/**
+ * Limita un desplazamiento solicitado al espacio libre disponible.
+ * Devuelve siempre un valor no negativo; el sentido se aplica al llamar al dibujo.
+ */
+internal fun safeEarbudTravel(requested: Float, available: Float): Float =
+    min(abs(requested), available.coerceAtLeast(0f))
