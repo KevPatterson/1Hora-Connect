@@ -69,3 +69,13 @@ Empiece por el [índice de documentación](docs/README.md). Documentos principal
 - [Compilación e instalación](docs/BUILD-AND-INSTALL.md)
 - [Firmware y OTA](docs/FIRMWARE-OTA.md)
 - [Limitaciones conocidas](docs/KNOWN-LIMITATIONS.md)
+
+## Identidad visual y diseño
+
+La fuente de verdad de marca y experiencia es [design.md](design.md); [DESIGN.md](DESIGN.md) es el punto de entrada convencional para Impeccable. El contexto de producto está en [PRODUCT.md](PRODUCT.md).
+
+El repositorio incluye las dos skills de revisión solicitadas:
+- Apple Design Skill en `.opencode/skills/apple-design/` (principios y fundamentos traducidos a Android; no se copian patrones iOS).
+- Impeccable en `.opencode/skills/impeccable/`, con el comando OpenCode `/impeccable` y referencia Android nativa.
+
+Antes de modificar UI, leer los tres documentos de contexto. Para la revisión nativa, usar `/impeccable critique`, `/impeccable audit` y `/impeccable polish`; capturar pantallas desde emulador o dispositivo Android, nunca desde un navegador.
