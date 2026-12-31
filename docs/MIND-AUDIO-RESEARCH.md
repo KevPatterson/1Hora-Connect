@@ -32,7 +32,7 @@ El enlace individual `/player/yourFirstSession_...` no pudo abrirse desde la her
 
 - Los paisajes sonoros son síntesis algorítmica original, no grabaciones de naturaleza ni composiciones humanas grabadas.
 - No hay validación clínica ni ensayo controlado del audio generado por esta app.
-- La reproducción puede continuar al navegar dentro de la app, pero la reproducción prolongada con pantalla apagada/proceso en segundo plano necesita un servicio foreground de tipo `mediaPlayback` y su notificación persistente; no se debe prometer todavía como comportamiento garantizado.
+- La reproducción en segundo plano se gestiona mediante un servicio foreground `mediaPlayback` con notificación persistente y acciones de pausa/continuar/detener. Su comportamiento con pantalla apagada, Doze, ahorro de batería y políticas del fabricante aún debe probarse en hardware.
 - La duración, mezcla, respuesta individual y compatibilidad de audio deben probarse en el Samsung Galaxy S24 FE y otros Android.
 - La interfaz inicial requiere una ronda adicional de revisión visual y pruebas de usabilidad.
 
