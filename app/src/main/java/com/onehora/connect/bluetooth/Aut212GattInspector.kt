@@ -140,7 +140,9 @@ class Aut212GattInspector(context: Context) {
                 false
             } else {
                 synchronized(lock) {
-                    if (generation != runId) {
+                    // connectGatt puede entregar un callback muy rápido antes de devolver el handle.
+                    // Si la ejecución ya terminó, no conservamos una conexión que ya no tiene dueño.
+                    if (generation != runId || !mutableState.value.isRunning) {
                         runCatching { connection.close() }
                         return false
                     }
