@@ -40,9 +40,10 @@ El 30 de diciembre de 2026, con JDK 17, Gradle 8.9, AGP 8.7.3 y SDK 35:
 - `assembleDebug`: correcto. APK en `app/build/outputs/apk/debug/app-debug.apk` (9 734 130 bytes), firmado con certificado debug (v2), verificado con `apksigner` y `aapt2`.
 - `lintDebug`: `No issues found.` (0 errores, 0 advertencias).
 - `assembleRelease`: correcto; genera `app-release-unsigned.apk`, sin firmar y no instalable.
-- ADB: sin dispositivos conectados; **no se instaló el APK ni se ejecutó ninguna prueba de la sección 2 en adelante en el Galaxy S24 FE**.
+- Validación en dispositivo real (31 de diciembre de 2026, SM-S721U, Android 17 / SDK 37, One UI, AUT212 conectado): instalación ADB correcta; lectura HFP real recibida (100 %, indicador 9/9); navegación de pantallas sin caída; sesión iniciada/finalizada con confirmación y persistencia en historial; seguimiento en segundo plano con servicio foreground/notificación y detención verificada; ecualizador local activado y perfiles aplicados; tema claro y copia de diagnóstico verificados. Sin FATAL/ANR en logcat.
+- Pendiente en dispositivo: caída real >=20 puntos para estimación completa, audibilidad del EQ por escucha humana, revisión TalkBack/escala de fuente grande y prueba larga de autonomía.
 
-El detalle completo, los comandos y las correcciones están en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada). Las secciones 2 a 6 de este plan siguen pendientes de ejecución en hardware real.
+El detalle completo, los comandos y las correcciones están en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada).
 
 ## 2. Validación en Samsung Galaxy S24 FE
 

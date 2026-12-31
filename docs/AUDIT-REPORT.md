@@ -163,19 +163,33 @@ Verificación del APK debug con `aapt2 dump badging` y `aapt2 dump permissions`:
 
 ### 8.7 Instalación por ADB y pruebas en dispositivo
 
-- `adb devices` se ejecutó dos veces y devolvió la lista vacía (`List of devices attached` sin entradas). No había Samsung Galaxy S24 FE conectado ni autorizado.
-- **No se instaló el APK y no se ejecutó ninguna prueba en el teléfono**: ni recepción real del broadcast HFP en One UI, ni permiso de notificaciones, ni servicio en primer plano, ni sesiones e historial, ni ecualizador audible, ni revisión visual o de accesibilidad.
-- No se ejecutaron pruebas instrumentadas porque el proyecto no define ninguna y no había emulador ni dispositivo.
+Ejecución inicial (30 de diciembre de 2026): `adb devices` devolvió la lista vacía; no hubo instalación ni pruebas en teléfono.
+
+Ejecución posterior en dispositivo real (31 de diciembre de 2026, SM-S721U, Android 17 / SDK 37, One UI `CP2A.260605.016.S721USQSGEZL4`, ADB autorizado, AUT212 conectado por Bluetooth clásico/HFP):
+
+- APK debug instalado por ADB (`Success`) y lanzado (`com.onehora.connect/.MainActivity`).
+- HFP real recibido en One UI: la app mostró `CONECTADO`, batería `100%`, indicador `9/9` y hora de evento. Esto confirma la recepción del broadcast HFP por una app de terceros en este dispositivo.
+- Permisos `BLUETOOTH_CONNECT` y `POST_NOTIFICATIONS` concedidos.
+- Navegación real en Dispositivo, Sonido, Historial y Sistema sin caída.
+- Sesión iniciada (modo Derecho), visible como activa, finalizada con diálogo de confirmación y guardada en historial como `Incompleta` (4 min, 100% -> 100%, motivo mostrado: falta caída/duración mínima). Persistencia local verificada.
+- Seguimiento en segundo plano: al activar, servicio foreground en ejecución (`isForeground=true`, tipo `connectedDevice`, canal `aut212_battery_tracking`) y notificación publicada con acción «Detener». Al detener, diálogo de confirmación y servicio detenido (sin `ServiceRecord`). Se corrigió en código la limpieza de la notificación foreground (`stopForeground(STOP_FOREGROUND_REMOVE)` + cancelación explícita por ID) porque en una prueba previa el servicio se detenía pero quedaba un registro residual en `dumpsys notification`.
+- Ecualizador local: activado en el dispositivo (`ACTIVO`), perfil Graves aplicado y valores de bandas cambiados (60 Hz +700 mB, 230 Hz +478 mB, 910 Hz +251 mB, 3.6 kHz +24 mB, 14 kHz -200 mB). No se verificó por escucha humana si el efecto es audible en la ruta Bluetooth.
+- Tema claro aplicado desde Sistema; copia de diagnóstico ejecutada (portapapeles actualizado).
+- `logcat`: sin FATAL/ANR de `com.onehora.connect` durante las pruebas.
+
+No ejecutado en dispositivo: prueba de caída real de batería >=20 puntos para estimación completa, validación auditiva del EQ en BT, revisión con TalkBack/escala de fuente grande, y confirmación visual final de ausencia de notificación en la cortinilla (el servicio sí quedó detenido). No se ejecutaron pruebas instrumentadas porque el proyecto no define ninguna.
 
 ### 8.8 Verificaciones no ejecutadas
 
-- Semgrep, SonarQube y Gitleaks no están instalados; no se instalaron sin autorización. Se hizo una búsqueda manual básica de archivos de secretos, claves, APK y patrones de credenciales en el árbol de trabajo sin hallazgos.
+- Semgrep, SonarQube y Gitleaks no están instalados; no se instalaron sin autorización. Se hizo una búsqueda manual básica de archivos de secretos, claves, APK y patrones de credenciales en el árbol de trabajo y en archivos rastreados sin hallazgos.
 - No se ejecutó auditoría automática de CVEs de dependencias; las versiones usadas son las declaradas en `app/build.gradle.kts` (AGP 8.7.3, Kotlin 2.0.21, Compose BOM 2024.12.01, entre otras).
-- No se probó el APK en dispositivo ni se midió rendimiento o accesibilidad reales.
+- No se midió rendimiento real ni se ejecutó revisión con TalkBack/escala de fuente grande.
+- No se ejecutaron pruebas instrumentadas porque el proyecto no define ninguna.
 
 ### 8.9 Riesgos pendientes
 
-- La recepción del broadcast HFP por una app de terceros en One UI, la continuidad del servicio en segundo plano y la audibilidad del ecualizador local siguen sin verificación en hardware; son la principal incertidumbre funcional.
+- La recepción HFP y el seguimiento/servicio en primer plano quedaron verificados en un SM-S721U con AUT212 conectado; falta una sesión real larga con caída de batería >=20 puntos para validar estimación de autonomía con datos reales.
+- La audibilidad del ecualizador local en la ruta Bluetooth no quedó confirmada por escucha humana.
 - El APK release no está firmado; para distribuir hay que crear un keystore fuera del repositorio.
 - Los datos locales no están cifrados en reposo (protegidos por el sandbox y la exclusión de copias).
 - El entorno de compilación dependió de un espejo público y de un script externo al repositorio debido a la red; en una red sin acceso a `dl.google.com` habría que repetir esa configuración.
