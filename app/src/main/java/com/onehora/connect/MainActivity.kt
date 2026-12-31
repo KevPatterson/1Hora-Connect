@@ -134,6 +134,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
         }
     }
 
+    val uiMonitorStarted = remember { booleanArrayOf(false) }
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -172,7 +173,6 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
         }
     }
 
-    val uiMonitorStarted = remember { booleanArrayOf(false) }
     DisposableEffect(lifecycleOwner, monitor, hasBluetoothPermission) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
