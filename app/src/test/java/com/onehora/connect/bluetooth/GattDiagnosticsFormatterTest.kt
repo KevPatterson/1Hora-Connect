@@ -45,4 +45,14 @@ class GattDiagnosticsFormatterTest {
         assertNull(GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf()))
         assertNull(GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf(80, 0)))
     }
+
+    @Test
+    fun mapsCommonGattStatusesToHonestMessages() {
+        val timeout = GattDiagnosticsFormatter.gattStatusMessage(0x93, "La conexión BLE terminó")
+        assertTrue(timeout.contains("0x93"))
+        assertTrue(timeout.contains("La conexión BLE terminó"))
+
+        val generic = GattDiagnosticsFormatter.gattStatusMessage(0x01, "La conexión BLE terminó")
+        assertTrue(generic.contains("0x1"))
+    }
 }

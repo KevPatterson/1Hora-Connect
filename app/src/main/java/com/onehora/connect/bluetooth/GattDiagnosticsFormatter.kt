@@ -69,4 +69,22 @@ object GattDiagnosticsFormatter {
         val raw = value[0].toInt() and 0xFF
         return raw.takeIf { it in 0..100 }
     }
+
+    /**
+     * Traduce códigos de estado GATT comunes a un mensaje honesto. No infiere la causa raíz;
+     * solo describe el resultado observado.
+     */
+    fun gattStatusMessage(status: Int, context: String): String {
+        val hex = "0x${status.toString(16).uppercase(Locale.ROOT)}"
+        val detail = when (status) {
+            0x08 -> "tiempo de espera agotado"
+            0x13 -> "dispositivo terminado por el host remoto"
+            0x16 -> "conexión terminada por el host local"
+            0x22 -> "desconectado por el host local"
+            0x85 -> "error GATT (0x85), frecuente cuando el dispositivo no acepta GATT BLE"
+            0x93 -> "tiempo de espera o conexión GATT no disponible (0x93)"
+            else -> "código $hex"
+        }
+        return "$context: $detail."
+    }
 }

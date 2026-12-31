@@ -191,7 +191,7 @@ class Aut212GattInspector(context: Context) {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             if (!isCurrent(runId)) return
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                fail(runId, "La conexión BLE terminó con estado 0x${status.toString(16).uppercase()}.")
+                fail(runId, GattDiagnosticsFormatter.gattStatusMessage(status, "La conexión BLE terminó"))
                 return
             }
             when (newState) {
@@ -235,7 +235,7 @@ class Aut212GattInspector(context: Context) {
                 return
             }
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                fail(runId, "El descubrimiento GATT terminó con estado 0x${status.toString(16).uppercase()}.")
+                fail(runId, GattDiagnosticsFormatter.gattStatusMessage(status, "El descubrimiento GATT terminó"))
                 return
             }
 

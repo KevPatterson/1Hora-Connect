@@ -172,7 +172,7 @@ internal fun SystemScreen(
         }
 
         PanelSurface {
-            SectionEyebrow("PROTOCOLOS OBSERVADOS EN CAPTURAS")
+            SectionEyebrow("PROTOCOLOS Y CAPACIDADES (EVIDENCIA)")
             DiagnosticRow("Bluetooth Classic / BR-EDR", "Observado", true)
             Hairline()
             DiagnosticRow("HFP · batería y voz", "Observado", true)
@@ -181,7 +181,21 @@ internal fun SystemScreen(
             Hairline()
             DiagnosticRow("A2DP · audio", "Observado", true)
             Hairline()
-            DiagnosticRow("BLE / GATT", "Sin servicio identificado", false)
+            val gattValue = when (gattInspection.phase) {
+                GattInspectionPhase.COMPLETE -> {
+                    val services = gattInspection.services.size
+                    val battery = gattInspection.batteryReadings.count { it.parseable }
+                    if (battery > 0) "Inspeccionado: $services servicios, Battery Level leído" else "Inspeccionado: $services servicios (sin Battery Level estándar)"
+                }
+                GattInspectionPhase.ERROR -> "No disponible en la prueba"
+                GattInspectionPhase.CANCELLED -> "Inspección cancelada"
+                GattInspectionPhase.IDLE -> "Sin inspección confirmada"
+                GattInspectionPhase.CONNECTING,
+                GattInspectionPhase.DISCOVERING,
+                GattInspectionPhase.READING_BATTERY -> "Inspeccionando..."
+            }
+            val gattOk = gattInspection.phase == GattInspectionPhase.COMPLETE
+            DiagnosticRow("BLE / GATT", gattValue, gattOk)
             Hairline()
             DiagnosticRow("OTA de firmware", "No identificado", false)
             Hairline()
