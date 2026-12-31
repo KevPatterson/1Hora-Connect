@@ -19,6 +19,8 @@ data class EqState(
     val bands: List<EqBandState> = emptyList(),
     val minLevelMb: Int = -1500,
     val maxLevelMb: Int = 1500,
+    val headroomEnabled: Boolean = false,
+    val headroomReductionMb: Int = 0,
     val reason: String? = null
 )
 
@@ -68,7 +70,8 @@ class LocalEqualizer private constructor(context: Context) {
         } else {
             centerFrequencies.map { EqCurves.levelMb(profile, it, minLevelMb, maxLevelMb) }
         }
-        if (!applyLevels(effect, levels)) return false
+        val headroomEnabled = _state.value.headroomEnabled
+        if (!applyLevels(effect, levels, headroomEnabled)) return false
         prefs.edit()
             .putString(KEY_PROFILE, profile.name)
             .remove(KEY_CUSTOM_LEVELS)
@@ -77,7 +80,8 @@ class LocalEqualizer private constructor(context: Context) {
             profile = profile,
             bands = centerFrequencies.mapIndexed { index, hz ->
                 EqBandState(index, hz, levels[index])
-            }
+            },
+            headroomReductionMb = EqCurves.headroomReductionMb(levels, headroomEnabled)
         )
         return true
     }
@@ -88,17 +92,37 @@ class LocalEqualizer private constructor(context: Context) {
         val current = _state.value.bands
         if (index !in current.indices) return false
         val clamped = levelMb.coerceIn(minLevelMb, maxLevelMb)
-        if (!runCatching { effect.setBandLevel(index.toShort(), clamped.toShort()) }.isSuccess) {
-            return false
-        }
         val updated = current.map { band ->
             if (band.index == index) band.copy(levelMb = clamped) else band
+        }
+        if (!applyLevels(effect, updated.map { it.levelMb }, _state.value.headroomEnabled)) {
+            return false
         }
         prefs.edit()
             .putString(KEY_PROFILE, EqProfile.MANUAL.name)
             .putString(KEY_CUSTOM_LEVELS, updated.joinToString(",") { it.levelMb.toString() })
             .apply()
-        _state.value = _state.value.copy(profile = EqProfile.MANUAL, bands = updated)
+        _state.value = _state.value.copy(
+            profile = EqProfile.MANUAL,
+            bands = updated,
+            headroomReductionMb = EqCurves.headroomReductionMb(
+                updated.map { it.levelMb },
+                _state.value.headroomEnabled
+            )
+        )
+        return true
+    }
+
+    @Synchronized
+    fun setHeadroomEnabled(enabled: Boolean): Boolean {
+        val effect = equalizer ?: return false
+        val requestedLevels = _state.value.bands.map { it.levelMb }
+        if (!applyLevels(effect, requestedLevels, enabled)) return false
+        prefs.edit().putBoolean(KEY_HEADROOM, enabled).apply()
+        _state.value = _state.value.copy(
+            headroomEnabled = enabled,
+            headroomReductionMb = EqCurves.headroomReductionMb(requestedLevels, enabled)
+        )
         return true
     }
 
@@ -112,6 +136,7 @@ class LocalEqualizer private constructor(context: Context) {
             return
         }
         val enabled = prefs.getBoolean(KEY_ENABLED, false)
+        val headroomEnabled = prefs.getBoolean(KEY_HEADROOM, false)
         val profile = runCatching {
             EqProfile.valueOf(prefs.getString(KEY_PROFILE, EqProfile.FLAT.name) ?: EqProfile.FLAT.name)
         }.getOrDefault(EqProfile.FLAT)
@@ -125,9 +150,7 @@ class LocalEqualizer private constructor(context: Context) {
         }
         val restored = runCatching {
             effect.enabled = enabled
-            (0 until centerFrequencies.size).forEach { index ->
-                effect.setBandLevel(index.toShort(), levels[index].toShort())
-            }
+            applyLevels(effect, levels, headroomEnabled)
         }.isSuccess
         if (!restored) {
             releaseEffect()
@@ -150,6 +173,8 @@ class LocalEqualizer private constructor(context: Context) {
             },
             minLevelMb = minLevelMb,
             maxLevelMb = maxLevelMb,
+            headroomEnabled = headroomEnabled,
+            headroomReductionMb = EqCurves.headroomReductionMb(levels, headroomEnabled),
             reason = null
         )
     }
@@ -174,12 +199,24 @@ class LocalEqualizer private constructor(context: Context) {
         }.getOrNull()
     }
 
-    private fun applyLevels(effect: Equalizer, levels: List<Int>): Boolean =
-        runCatching {
-            levels.forEachIndexed { index, level ->
-                effect.setBandLevel(index.toShort(), level.coerceIn(minLevelMb, maxLevelMb).toShort())
+    private fun applyLevels(
+        effect: Equalizer,
+        levels: List<Int>,
+        headroomEnabled: Boolean
+    ): Boolean {
+        if (levels.size != centerFrequencies.size) return false
+        val effectiveLevels = EqCurves.applyHeadroom(
+            levels = levels,
+            minLevelMb = minLevelMb,
+            maxLevelMb = maxLevelMb,
+            enabled = headroomEnabled
+        )
+        return runCatching {
+            effectiveLevels.forEachIndexed { index, level ->
+                effect.setBandLevel(index.toShort(), level.toShort())
             }
         }.isSuccess
+    }
 
     private fun releaseEffect() {
         equalizer?.let { effect -> runCatching { effect.release() } }
@@ -191,6 +228,7 @@ class LocalEqualizer private constructor(context: Context) {
         private const val KEY_ENABLED = "enabled"
         private const val KEY_PROFILE = "profile"
         private const val KEY_CUSTOM_LEVELS = "custom_levels"
+        private const val KEY_HEADROOM = "headroom_enabled"
 
         @Volatile
         private var instance: LocalEqualizer? = null
