@@ -47,6 +47,7 @@ internal fun SoundScreen(
     state: EqState,
     onRetry: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
+    onToggleHeadroom: (Boolean) -> Unit,
     onSelectProfile: (EqProfile) -> Unit,
     onSetBand: (Int, Int) -> Unit
 ) {
@@ -68,7 +69,7 @@ internal fun SoundScreen(
                 letterSpacing = (-1).sp
             )
             Text(
-                "Un ecualizador local de Android para este teléfono. No escribe ajustes en el DSP interno de los AUT212.",
+                "Un ecualizador local de Android para este teléfono. No escribe ajustes en el DSP interno de los AUT212. Los perfiles son curvas genéricas, no una calibración AutoEQ medida para este modelo.",
                 color = palette.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
@@ -153,6 +154,47 @@ internal fun SoundScreen(
                         .height(92.dp),
                     levels = state.bands.map { it.levelMb }
                 )
+
+                Hairline()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            "Compensación de headroom",
+                            color = palette.textPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            "Reserva margen reduciendo la ganancia global equivalente al mayor realce de la curva. No es un limitador dinámico.",
+                            color = palette.textSecondary,
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
+                    Spacer(Modifier.size(10.dp))
+                    Switch(
+                        checked = state.headroomEnabled,
+                        onCheckedChange = onToggleHeadroom,
+                        modifier = Modifier.semantics {
+                            contentDescription = "Activar compensación de headroom del ecualizador"
+                        }
+                    )
+                }
+                if (state.headroomEnabled && state.headroomReductionMb > 0) {
+                    Text(
+                        "Atenuación preventiva aplicada: −${String.format(java.util.Locale.getDefault(), "%.1f", state.headroomReductionMb / 1000.0)} dB",
+                        color = palette.accentStrong,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 Text(
                     "PERFIL",
