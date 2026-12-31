@@ -9,16 +9,30 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
+    // Keystore de depuración estable (credenciales públicas estándar de Android) para que
+    // los APKs de CI/local se instalen como actualización y conserven datos/permisos.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystore/debug.p12")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     defaultConfig {
         applicationId = "com.onehora.connect"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
