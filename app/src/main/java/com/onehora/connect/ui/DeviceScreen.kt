@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,6 +47,7 @@ import com.onehora.connect.battery.EarbudMode
 import com.onehora.connect.battery.TrackingStatus
 import com.onehora.connect.bluetooth.Aut212Status
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DeviceScreen(
     status: Aut212Status,
@@ -146,7 +149,10 @@ internal fun DeviceScreen(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 GestureTag("Play", "0x44")
                 GestureTag("Pausa", "0x46")
                 GestureTag("Siguiente", "0x4B")
@@ -206,7 +212,7 @@ private fun DeviceHero(status: Aut212Status) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(358.dp)
+            .height(380.dp)
             .clip(shape)
             .background(Color(0xFF090D11))
             .border(1.dp, Color(0xFF30383E), shape)
@@ -286,8 +292,8 @@ private fun DeviceHero(status: Aut212Status) {
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .height(252.dp)
-                .padding(horizontal = 8.dp)
+                .height(272.dp)
+                .padding(horizontal = 6.dp)
         )
 
         Row(
@@ -298,27 +304,31 @@ private fun DeviceHero(status: Aut212Status) {
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
                 Text(
                     "AUT212",
                     color = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
-                    letterSpacing = (-1.3).sp
+                    letterSpacing = (-1.3).sp,
+                    maxLines = 1
                 )
                 Text(
                     "Auriculares inalámbricos",
                     color = muted,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1
                 )
             }
+            Spacer(Modifier.size(8.dp))
             Text(
                 "PRODUCT SERIES",
                 color = Color(0xFFD59A7D),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
-                modifier = Modifier.padding(bottom = 7.dp)
+                modifier = Modifier.padding(bottom = 7.dp),
+                maxLines = 1
             )
         }
     }
