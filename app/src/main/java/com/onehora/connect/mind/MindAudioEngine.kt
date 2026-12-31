@@ -73,6 +73,7 @@ class MindAudioEngine private constructor(context: Context) {
     @Volatile private var paused = false
     @Volatile private var focusDuckMultiplier = 1f
     @Volatile private var sleepFadeMultiplier = 1f
+    @Volatile private var resumeAfterFocusGain = false
     private var renderThread: Thread? = null
     private var timerJob: Job? = null
     private var focusRequest: AudioFocusRequest? = null
@@ -179,12 +180,11 @@ class MindAudioEngine private constructor(context: Context) {
                 .setOnAudioFocusChangeListener { change ->
                     when (change) {
                         AudioManager.AUDIOFOCUS_LOSS -> stop()
-                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause()
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pauseForFocusLoss()
                         AudioManager.AUDIOFOCUS_GAIN -> {
                             focusDuckMultiplier = 1f
                             updateOutputGain()
-                            resume()
-                        }
+                            if (resumeAfterFocusGain) resume()\n                        }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                             focusDuckMultiplier = DUCK_MULTIPLIER
                             updateOutputGain()
@@ -235,13 +235,7 @@ class MindAudioEngine private constructor(context: Context) {
                     if (!paused && rendering) {
                         val left = ((mutableState.value.remainingMillis ?: 0L) - 1_000L).coerceAtLeast(0L)
                         mutableState.value = mutableState.value.copy(remainingMillis = left)
-                        sleepFadeMultiplier = if (
-                            activity.mode == MindMode.SLEEP && left in 1L..SLEEP_FADE_OUT_MS
-                        ) {
-                            left.toFloat() / SLEEP_FADE_OUT_MS
-                        } else {
-                            1f
-                        }
+                        sleepFadeMultiplier = if (\n                            activity.mode == MindMode.SLEEP && left <= SLEEP_FADE_OUT_MS\n                        ) {\n                            (left.toFloat() / SLEEP_FADE_OUT_MS).coerceIn(0f, 1f)\n                        } else {\n                            1f\n                        }
                         updateOutputGain()
                         if (left == 0L) stop()
                     }
@@ -262,19 +256,10 @@ class MindAudioEngine private constructor(context: Context) {
         }
     }
 
-    @Synchronized
-    fun pause() {
-        if (!rendering || paused) return
-        paused = true
-        runCatching { track?.pause() }
-        mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = true)
-    }
+    @Synchronized\n    fun pause() {\n        resumeAfterFocusGain = false\n        pauseInternal()\n    }\n\n    @Synchronized\n    private fun pauseForFocusLoss() {\n        if (!rendering || paused) return\n        resumeAfterFocusGain = true\n        pauseInternal()\n    }\n\n    private fun pauseInternal() {\n        if (!rendering || paused) return\n        paused = true\n        runCatching { track?.pause() }\n        mutableState.value = mutableState.value.copy(isPlaying = false, isPaused = true)\n    }
 
     @Synchronized
-    fun resume() {
-        if (!rendering || !paused) return
-        if (runCatching { track?.play() }.isSuccess) {
-            paused = false
+    fun resume() {\n        resumeAfterFocusGain = false\n        if (!rendering || !paused) return\n        if (runCatching { track?.play() }.isSuccess) {\n            paused = false
             mutableState.value = mutableState.value.copy(isPlaying = true, isPaused = false)
         }
     }
@@ -307,6 +292,7 @@ class MindAudioEngine private constructor(context: Context) {
         paused = false
         focusDuckMultiplier = 1f
         sleepFadeMultiplier = 1f
+        resumeAfterFocusGain = false
         timerJob?.cancel()
         timerJob = null
         val oldTrack = track
