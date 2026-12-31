@@ -71,7 +71,7 @@ internal fun SessionsPanel(
             Text(
                 "HFP no informa qué auricular se está midiendo. Elige el modo de uso para que solo compares sesiones equivalentes.",
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,7 +95,7 @@ internal fun SessionsPanel(
                     "Necesitamos una lectura HFP actual para iniciar. Conecta los AUT212 y espera el primer informe de batería."
                 },
                 color = palette.textSecondary,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
         }
@@ -122,7 +122,7 @@ private fun RowScope.ModeChip(label: String, selected: Boolean, onClick: () -> U
         Text(
             label,
             color = if (selected) palette.accentStrong else palette.textSecondary,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
@@ -168,20 +168,20 @@ private fun ActiveSessionPanel(session: BatterySession, onRequestEnd: () -> Unit
         Text(
             "Inicio ${formatDateTime(session.startedAtMillis)} · Última lectura ${session.latestPercent?.let { "$it%" } ?: "—"}",
             color = palette.textSecondary,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             lineHeight = 16.sp
         )
         Text(
             "${session.samples.size} lecturas registradas",
             color = palette.textTertiary,
-            fontSize = 10.sp
+            fontSize = 12.sp
         )
         val lastInterruption = session.interruptions.lastOrNull()
         if (lastInterruption != null) {
             Text(
                 "Señal de interrupción: ${interruptionLabel(lastInterruption.kind)}. La sesión no contará para la tendencia.",
                 color = palette.warning,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
         }
@@ -222,13 +222,13 @@ internal fun AutonomyCard(estimate: AutonomyEstimate, isConnected: Boolean) {
                     estimate.drainPercentPerHour ?: 0.0
                 ),
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp
             )
             Text(
                 "Confianza: ${confidenceLabel(estimate.confidence)} · ${estimate.sampleCount} lecturas",
                 color = palette.textSecondary.copy(alpha = 0.9f),
-                fontSize = 10.sp
+                fontSize = 12.sp
             )
         } else {
             Text(
@@ -238,20 +238,20 @@ internal fun AutonomyCard(estimate: AutonomyEstimate, isConnected: Boolean) {
                     "Conecta los AUT212 y utiliza el dispositivo con 1Hora Connect abierto, o activa el seguimiento, para empezar a construir tu historial."
                 },
                 color = palette.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 17.sp
             )
             Text(
                 "${estimate.sampleCount} lecturas guardadas en este teléfono",
                 color = palette.textSecondary.copy(alpha = 0.85f),
-                fontSize = 10.sp
+                fontSize = 12.sp
             )
         }
         Hairline()
         Text(
             "El cálculo usa cambios reales del indicador HFP. No es una cifra del fabricante y puede variar con volumen, códec, llamadas y condiciones de uso.",
             color = palette.textSecondary,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 15.sp
         )
     }
@@ -279,7 +279,7 @@ internal fun BackgroundTrackingCard(
                 Text(
                     "Mantiene un servicio Android activo y una notificación visible para registrar lecturas HFP aunque cambies de aplicación. Puede aumentar el consumo del teléfono.",
                     color = palette.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
             }
@@ -303,7 +303,7 @@ internal fun BackgroundTrackingCard(
             Text(
                 "Android 13 o superior exige permiso de notificaciones para mostrar la notificación del seguimiento. Sin ese permiso no se iniciará.",
                 color = palette.warning,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 lineHeight = 15.sp
             )
             SecondaryButton(label = "Permitir notificaciones", onClick = onRequestNotification)
@@ -311,7 +311,7 @@ internal fun BackgroundTrackingCard(
         Text(
             "Puedes detenerlo cuando quieras. El seguimiento requiere que Bluetooth permanezca activo y que Android permita el perfil HFP.",
             color = palette.textSecondary.copy(alpha = 0.9f),
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 15.sp
         )
     }
@@ -357,7 +357,7 @@ internal fun ConnectionCard(status: Aut212Status) {
                 Text(
                     if (status.isConnected) "Perfil manos libres disponible" else "Conecta los AUT212 desde Bluetooth",
                     color = palette.textSecondary,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
             Spacer(Modifier.size(10.dp))
