@@ -59,7 +59,7 @@ La interfaz de 1Hora Connect debe igualar o superar la sensación de producto te
 - No usar el mismo estado visual para funciones activas y experimentales.
 - No mostrar botones que no ejecutan acciones.
 - Jerarquía: dispositivo y batería primero; configuración y diagnóstico después.
-- La pantalla principal comunica el estado en pocos segundos.
+- La pantalla principal comunica el estado en pocos segundos.\n- Mind Audio presenta el espectro activo y el estado real del reproductor, sin simular grabaciones de lluvia/naturaleza ni eficacia clínica.
 - El porcentaje no aparece como lectura actual hasta recibir un evento HFP válido.
 - Experiencia coherente al desconectar auriculares, denegar permisos, rotar, falta de notificaciones o ecualizador no disponible.
 - Verificar en dispositivo: escalado de fuente, contraste en ambos temas, TalkBack, objetivos táctiles ≥ 44 dp y animaciones reducidas.
