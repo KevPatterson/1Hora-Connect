@@ -363,6 +363,7 @@ private fun GattInspectorPanel(
         GattInspectionPhase.CONNECTING -> "CONECTANDO"
         GattInspectionPhase.DISCOVERING -> "DESCUBRIENDO"
         GattInspectionPhase.READING_BATTERY -> "LEYENDO BATERÍA"
+        GattInspectionPhase.READING_DEVICE_INFO -> "LEYENDO INFORMACIÓN"
         GattInspectionPhase.COMPLETE -> "COMPLETADO"
         GattInspectionPhase.ERROR -> "NO DISPONIBLE"
         GattInspectionPhase.CANCELLED -> "CANCELADO"
@@ -399,7 +400,7 @@ private fun GattInspectorPanel(
             color = palette.textSecondary,
             fontSize = 12.sp,
             lineHeight = 18.sp
-        )        )
+        )
         PrimaryButton(
             label = if (state.isRunning) "Inspección en curso…" else "Inspeccionar servicios BLE/GATT",
             onClick = onInspect,

@@ -311,6 +311,18 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                             "Sesión guardada como ${integrityLabel(ended.integrity).lowercase()}; no cuenta para la tendencia"
                                         )
                                     }
+                                },
+                                isFinderPlaying = finderPlaying,
+                                onToggleFinder = {
+                                    if (finderPlaying) {
+                                        earbudFinder.stop()
+                                        showToast("B?squeda de auriculares detenida")
+                                    } else {
+                                        val started = earbudFinder.start()
+                                        if (!started) {
+                                            showToast("No se pudo iniciar el tono de b?squeda")
+                                        }
+                                    }
                                 }
                             )
                             AppSection.SOUND -> SoundScreen(
@@ -373,18 +385,6 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         )
                                     }
                                 },
-                                isFinderPlaying = finderPlaying,
-                                onToggleFinder = {
-                                    if (finderPlaying) {
-                                        earbudFinder.stop()
-                                        showToast("B?squeda de auriculares detenida")
-                                    } else {
-                                        val started = earbudFinder.start()
-                                        if (!started) {
-                                            showToast("No se pudo iniciar el tono de b?squeda")
-                                        }
-                                    }
-                                }
                             )
                             AppSection.MIND -> MindAudioScreen(engine = mindAudioEngine)
                             AppSection.HISTORY -> HistoryScreen(sessions = sessions)
@@ -501,10 +501,6 @@ private fun copyDiagnostics(
             "${service.uuid} ${service.name}: $characteristics"
         }
     }
-    val batteryGATT = gattInspection.batteryReadings.joinToString(separator = "; ") { reading ->
-        "servicio #${reading.serviceNumber}=${reading.percent?.let { "$it%" } ?: "sin valor válido"}"
-    }.ifBlank { "Sin lecturas Battery Level" }
-
     val report = """
         Diagnóstico de 1Hora Connect
         App: $appVersion
