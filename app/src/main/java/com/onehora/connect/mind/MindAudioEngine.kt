@@ -287,8 +287,8 @@ class MindAudioEngine private constructor(context: Context) {
                 val modulation = if (mode == MindMode.ADHD_FOCUS) {
                     1.0 - intensity * (0.5 - 0.5 * sin(2.0 * PI * 16.0 * t))
                 } else 1.0
-                val sample = (generator.nextSample() * modulation).coerceIn(-0.90f, 0.90f)
-                val pcm = (sample * 26_000f).toInt().coerceIn(-29_000, 29_000).toShort()
+                val sample = (generator.nextSample().toDouble() * modulation).coerceIn(-0.90, 0.90)
+                val pcm = (sample * 26_000.0).toInt().coerceIn(-29_000, 29_000).toShort()
                 buffer[i * CHANNELS] = pcm
                 buffer[i * CHANNELS + 1] = pcm
                 frame++
