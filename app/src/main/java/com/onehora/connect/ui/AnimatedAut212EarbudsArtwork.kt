@@ -1,4 +1,4 @@
-﻿package com.onehora.connect.ui
+package com.onehora.connect.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
@@ -21,14 +22,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.onehora.connect.R
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Entrada cinematográfica de los AUT212 reales.
  *
- * Usa recortes PNG con transparencia real (sin máscaras geométricas) derivados de la fotografía
- * original del producto. Cada auricular entra con trayectoria, rotación, escala y sombra propias.
- * La animación se ejecuta una vez y termina en reposo; con Reducir movimiento queda estática.
+ * Mantiene la proporción de los PNG originales, reserva un margen para el bounding box rotado
+ * y utiliza filtrado de alta calidad al escalar. La animación termina en reposo y respeta
+ * Reduce Motion; no modifica el estado ni el comportamiento Bluetooth.
  */
 @Composable
 internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
@@ -44,7 +49,10 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
         } else if (entrance.value < 1f) {
             entrance.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 1650, easing = FastOutSlowInEasing)
+                animationSpec = tween(
+                    durationMillis = 1450,
+                    easing = FastOutSlowInEasing
+                )
             )
             hasPlayed.value = true
         }
@@ -57,91 +65,136 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
                 "Dos auriculares 1Hora AUT212 negros, fotografía real del producto sin el estuche."
         }
     ) {
-        val leftAspect = leftBitmap.width.toFloat() / leftBitmap.height.toFloat()
-        val rightAspect = rightBitmap.width.toFloat() / rightBitmap.height.toFloat()
+        // Cada imagen se ajusta dentro de una caja segura sin deformar su relación de aspecto.
+        val maxImageWidth = size.width * 0.42f
+        val maxImageHeight = size.height * 0.66f
 
-        val leftWidth = size.width * 0.50f
-        val leftHeight = leftWidth / leftAspect
-        val rightWidth = size.width * 0.48f
-        val rightHeight = rightWidth / rightAspect
+        fun fittedSize(bitmap: ImageBitmap): Size {
+            val scale = min(
+                maxImageWidth / bitmap.width.toFloat(),
+                maxImageHeight / bitmap.height.toFloat()
+            )
+            return Size(bitmap.width * scale, bitmap.height * scale)
+        }
+
+        val leftSize = fittedSize(leftBitmap)
+        val rightSize = fittedSize(rightBitmap)
+
+        fun rotatedHalfBounds(width: Float, height: Float, rotation: Float): Size {
+            val radians = Math.toRadians(rotation.toDouble())
+            val c = abs(cos(radians)).toFloat()
+            val s = abs(sin(radians)).toFloat()
+            return Size(
+                width = (width * c + height * s) / 2f,
+                height = (height * c + width * s) / 2f
+            )
+        }
 
         fun drawEarbud(
             bitmap: ImageBitmap,
-            width: Float,
-            height: Float,
-            x: Float,
-            y: Float,
+            imageSize: Size,
+            center: Offset,
             entry: Float,
-            initialX: Float,
-            initialY: Float,
+            travelX: Float,
+            travelY: Float,
             initialRotation: Float,
             finalRotation: Float,
             initialScale: Float
         ) {
-            val travel = 1f - entry
-            val left = x + initialX * travel
-            val top = y + initialY * travel
+            val width = imageSize.width
+            val height = imageSize.height
             val rotation = initialRotation + (finalRotation - initialRotation) * entry
             val scaleFactor = initialScale + (1f - initialScale) * entry
+            val travel = 1f - entry
+            val animatedCenter = Offset(
+                x = center.x + travelX * travel,
+                y = center.y + travelY * travel
+            )
 
-            // Sombra de contacto: más difusa y baja durante la entrada, más definida al asentarse.
-            val shadowAlpha = 0.10f + (0.14f * entry)
-            val shadowScaleX = 0.82f + (0.10f * (1f - entry))
-            val shadowScaleY = 0.55f + (0.20f * (1f - entry))
-            val shadowOffsetY = height * (0.06f + (0.05f * (1f - entry)))
+            // Sombra de contacto independiente: no se dibuja sobre los bordes del PNG.
+            val shadowAlpha = 0.08f + 0.12f * entry
             drawOval(
-                color = Color(0xFF000000).copy(alpha = shadowAlpha),
+                color = Color.Black.copy(alpha = shadowAlpha),
                 topLeft = Offset(
-                    left + width * ((1f - shadowScaleX) / 2f) + width * 0.06f,
-                    top + height - shadowOffsetY
+                    animatedCenter.x - width * 0.34f,
+                    animatedCenter.y + height * 0.34f
                 ),
-                size = Size(width * shadowScaleX * 0.78f, height * 0.14f * shadowScaleY)
+                size = Size(width * 0.68f, height * 0.10f)
             )
 
             withTransform({
-                translate(left, top)
-                rotate(rotation, pivot = Offset(width / 2f, height / 2f))
-                scale(scaleFactor, scaleFactor, pivot = Offset(width / 2f, height / 2f))
+                translate(
+                    left = animatedCenter.x - width / 2f,
+                    top = animatedCenter.y - height / 2f
+                )
+                rotate(
+                    degrees = rotation,
+                    pivot = Offset(width / 2f, height / 2f)
+                )
+                scale(
+                    scaleX = scaleFactor,
+                    scaleY = scaleFactor,
+                    pivot = Offset(width / 2f, height / 2f)
+                )
             }) {
                 drawImage(
                     image = bitmap,
                     srcOffset = IntOffset.Zero,
                     srcSize = IntSize(bitmap.width, bitmap.height),
                     dstOffset = IntOffset.Zero,
-                    dstSize = IntSize(width.roundToInt(), height.roundToInt())
+                    dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+                    filterQuality = FilterQuality.High
                 )
             }
         }
 
-        // Desfase: el izquierdo aterriza primero; el derecho entra después.
-        val leftEntry = FastOutSlowInEasing.transform((progress / 0.82f).coerceIn(0f, 1f))
-        val rightEntry = FastOutSlowInEasing.transform(((progress - 0.16f) / 0.84f).coerceIn(0f, 1f))
+        // Desfase corto entre ambos aterrizajes, sin enviar los PNG fuera del área visible.
+        val leftEntry = FastOutSlowInEasing.transform(
+            (progress / 0.88f).coerceIn(0f, 1f)
+        )
+        val rightEntry = FastOutSlowInEasing.transform(
+            ((progress - 0.12f) / 0.88f).coerceIn(0f, 1f)
+        )
+
+        val leftRotation = -5f
+        val rightRotation = 5f
+        val leftBounds = rotatedHalfBounds(leftSize.width, leftSize.height, leftRotation)
+        val rightBounds = rotatedHalfBounds(rightSize.width, rightSize.height, rightRotation)
+
+        // Los centros se calculan con la extensión real tras rotar cada imagen.
+        // Así el auricular derecho nunca queda cortado por el límite del Canvas.
+        val horizontalMargin = size.width * 0.035f
+        val leftCenterX = maxOf(
+            size.width * 0.275f,
+            leftBounds.width + horizontalMargin
+        )
+        val rightCenterX = minOf(
+            size.width * 0.725f,
+            size.width - rightBounds.width - horizontalMargin
+        )
+        val centerY = size.height * 0.49f
 
         drawEarbud(
             bitmap = leftBitmap,
-            width = leftWidth,
-            height = leftHeight,
-            x = size.width * 0.03f,
-            y = size.height * 0.30f,
+            imageSize = leftSize,
+            center = Offset(leftCenterX, centerY + size.height * 0.015f),
             entry = leftEntry,
-            initialX = -size.width * 0.22f,
-            initialY = -size.height * 0.58f,
-            initialRotation = -34f,
-            finalRotation = -10f,
-            initialScale = 0.72f
+            travelX = -size.width * 0.12f,
+            travelY = -size.height * 0.22f,
+            initialRotation = -19f,
+            finalRotation = leftRotation,
+            initialScale = 0.82f
         )
         drawEarbud(
             bitmap = rightBitmap,
-            width = rightWidth,
-            height = rightHeight,
-            x = size.width * 0.50f,
-            y = size.height * 0.24f,
+            imageSize = rightSize,
+            center = Offset(rightCenterX, centerY - size.height * 0.015f),
             entry = rightEntry,
-            initialX = size.width * 0.22f,
-            initialY = size.height * 0.50f,
-            initialRotation = 36f,
-            finalRotation = 11f,
-            initialScale = 0.70f
+            travelX = size.width * 0.12f,
+            travelY = size.height * 0.20f,
+            initialRotation = 20f,
+            finalRotation = rightRotation,
+            initialScale = 0.82f
         )
     }
 }
