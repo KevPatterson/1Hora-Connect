@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,6 +107,12 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val estimate by repository.estimation.collectAsStateWithLifecycle()
     val eqState by equalizer.state.collectAsStateWithLifecycle()
     val reduceMotion = LocalReduceMotion.current
+
+    LaunchedEffect(status.isConnected, gattInspection.isRunning) {
+        if (!status.isConnected && gattInspection.isRunning) {
+            gattInspector.cancel()
+        }
+    }
 
     DisposableEffect(gattInspector) {
         onDispose { gattInspector.close() }
