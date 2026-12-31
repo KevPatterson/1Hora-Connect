@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onehora.connect.battery.TrackingStatus
 import com.onehora.connect.bluetooth.Aut212Status
+import com.onehora.connect.bluetooth.GattInspectionPhase
+import com.onehora.connect.bluetooth.GattInspectionState
 
 @Composable
 internal fun SystemScreen(
@@ -41,6 +43,9 @@ internal fun SystemScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     onRequestNotification: () -> Unit,
+    gattInspection: GattInspectionState,
+    onInspectGatt: () -> Unit,
+    onCancelGatt: () -> Unit,
     onCopyDiagnostics: () -> Unit
 ) {
     val palette = LocalOneHoraPalette.current
@@ -183,6 +188,13 @@ internal fun SystemScreen(
             DiagnosticRow("Escritura en DSP / EQ", "No identificado", false)
         }
 
+        GattInspectorPanel(
+            isHfpConnected = status.isConnected,
+            state = gattInspection,
+            onInspect = onInspectGatt,
+            onCancel = onCancelGatt
+        )
+
         PanelSurface {
             SectionEyebrow("PRIVACIDAD")
             Text("Datos solo locales", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -255,4 +267,155 @@ private fun themeLabel(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> "Automático"
     ThemeMode.LIGHT -> "Claro"
     ThemeMode.DARK -> "Oscuro"
+}
+
+@Composable
+private fun GattInspectorPanel(
+    isHfpConnected: Boolean,
+    state: GattInspectionState,
+    onInspect: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val palette = LocalOneHoraPalette.current
+    val statusLabel = when (state.phase) {
+        GattInspectionPhase.IDLE -> "SIN EXAMINAR"
+        GattInspectionPhase.CONNECTING -> "CONECTANDO"
+        GattInspectionPhase.DISCOVERING -> "DESCUBRIENDO"
+        GattInspectionPhase.READING_BATTERY -> "LEYENDO BATERÍA"
+        GattInspectionPhase.COMPLETE -> "COMPLETADO"
+        GattInspectionPhase.ERROR -> "NO DISPONIBLE"
+        GattInspectionPhase.CANCELLED -> "CANCELADO"
+    }
+    val statusColor = when (state.phase) {
+        GattInspectionPhase.COMPLETE -> palette.positive
+        GattInspectionPhase.CONNECTING,
+        GattInspectionPhase.DISCOVERING,
+        GattInspectionPhase.READING_BATTERY -> palette.accent
+        GattInspectionPhase.ERROR -> palette.warning
+        else -> palette.textSecondary
+    }
+
+    PanelSurface {
+        SectionEyebrow("DIAGNÓSTICO BLE")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                "Inspector GATT de solo lectura",
+                color = palette.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.size(8.dp))
+            StatusPill(statusLabel, statusColor)
+        }
+        Text(
+            "Examina únicamente el AUT212 que Android ya identificó mediante HFP. No busca otros dispositivos, no solicita ubicación, no escribe características y no modifica el firmware.",
+            color = palette.textSecondary,
+            fontSize = 12.sp,
+            lineHeight = 18.sp
+        )
+        PrimaryButton(
+            label = if (state.isRunning) "Inspección en curso…" else "Inspeccionar servicios BLE/GATT",
+            onClick = onInspect,
+            enabled = isHfpConnected && !state.isRunning
+        )
+        if (state.isRunning) {
+            SecondaryButton(label = "Cancelar inspección", onClick = onCancel)
+        }
+        if (!isHfpConnected) {
+            Text(
+                "Conecta primero los AUT212 mediante Bluetooth desde Android. La inspección no inicia un escaneo ni un emparejamiento.",
+                color = palette.warning,
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+        }
+        Text(
+            state.message,
+            color = palette.textSecondary,
+            fontSize = 12.sp,
+            lineHeight = 18.sp
+        )
+
+        if (state.batteryReadings.isNotEmpty()) {
+            Hairline()
+            Text(
+                "BATTERY LEVEL ESTÁNDAR",
+                color = palette.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 1.2.sp
+            )
+            state.batteryReadings.forEach { reading ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "Servicio #${reading.serviceNumber}: ${reading.percent?.let { "$it%" } ?: "sin valor válido"}",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        reading.detail,
+                        color = palette.textSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+            Text(
+                "Este valor GATT no se mezcla con HFP ni se atribuye a izquierda, derecha o estuche. La identificación del componente sigue pendiente.",
+                color = palette.warning,
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+        }
+
+        if (state.services.isNotEmpty()) {
+            Hairline()
+            Text(
+                "SERVICIOS Y CARACTERÍSTICAS",
+                color = palette.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 1.2.sp
+            )
+            state.services.forEachIndexed { index, service ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "${index + 1}. ${service.name}",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        service.uuid,
+                        color = palette.textTertiary,
+                        fontSize = 10.sp
+                    )
+                    service.characteristics.forEach { characteristic ->
+                        Column(
+                            modifier = Modifier.padding(start = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                "${characteristic.name} · ${characteristic.uuid}",
+                                color = palette.textSecondary,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                characteristic.properties.joinToString(" · "),
+                                color = palette.textTertiary,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
+                }
+                if (index != state.services.lastIndex) Hairline()
+            }
+        }
+    }
 }
