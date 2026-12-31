@@ -10,7 +10,8 @@ Ubicación: `app/src/test/java/com/onehora/connect/`.
 | `battery/BatteryAutonomyCalculatorTest.kt` | Estimación 90 % → 70 % en una hora = 20 puntos/h y 210 min; rechazo con una lectura, sin caída o ventana < 15 min; no estima a través de una carga; tendencia con 3 o más sesiones (línea base antigua, reciente nueva); `Confidence.MODERATE` desde 8 sesiones. |
 | `battery/BatterySessionLedgerTest.kt` | Clasificación `COMPLETE`/`INCOMPLETE`/`INTERRUPTED`, confianza, autonomía extrapolada, deduplicación de lecturas, carga detectada por ascenso, modo explícito obligatorio, recuperación tras reinicio del proceso sin contar tiempo no observado, persistencia con el códec real y tendencia por modo con mínimo 3 sesiones comparables. |
 | `battery/BatterySessionCodecTest.kt` | Ida y vuelta con muestras e interrupciones, campos opcionales ausentes, descarte de contenido corrupto o versión desconocida. |
-| `audio/EqCurvesTest.kt` | Perfil plano en cero, graves/brillo/voz, y que el resultado nunca sale del rango `[minLevelMb, maxLevelMb]` informado por el dispositivo. |\n| `mind/MindAudioCatalogTest.kt` | Catálogo por objetivo, siete colores, muestras finitas/acotadas/no silenciosas, reproducibilidad por semilla, pendientes PSD calculadas con FFT, perfil verde y fade-out de sueño. |
+| `audio/EqCurvesTest.kt` | Perfil plano en cero, graves/brillo/voz, y que el resultado nunca sale del rango `[minLevelMb, maxLevelMb]` informado por el dispositivo. |
+| `mind/MindAudioCatalogTest.kt` | Catálogo por objetivo, siete colores, muestras finitas/acotadas/no silenciosas, reproducibilidad por semilla, pendientes PSD calculadas con FFT, perfil verde y fade-out de sueño. |
 
 Las pruebas usan lógica pura de Kotlin (calculadora, reglas de sesión, libro con persistencia en memoria, códec, curvas de ecualización, generadores de ruido, FFT y envolvente de fade-out). No necesitan emulador ni teléfono. `BatterySessionCodec` no depende de Android; `SharedPreferencesSessionPersistence` sí y no se prueba en JVM.
 
@@ -34,9 +35,7 @@ El APK debug se genera en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Estado de ejecución en esta auditoría
 
-El 30 de diciembre de 2026, con JDK 17, Gradle 8.9, AGP 8.7.3 y SDK 35:
-
-- `testDebugUnitTest`: 32 pruebas ejecutadas, 32 correctas, 0 fallos, 0 errores, 0 omitidas (5 en `EqCurvesTest`, 9 en `BatteryAutonomyCalculatorTest`, 3 en `BatterySessionCodecTest`, 9 en `BatterySessionLedgerTest`, 6 en `IphoneAccevBatteryParserTest`).
+El 30 de diciembre de 2026, con JDK 17, Gradle 8.9, AGP 8.7.3 y SDK 35, la base anterior a Mind Audio ejecutó 32 pruebas unitarias (32 correctas, 0 fallos). La suite actual añade 9 pruebas de `MindAudioCatalogTest` para un total previsto de 41; el resultado del workflow del commit vigente debe consultarse en el PR y no se debe sustituir por la cifra histórica.
 - `assembleDebug`: correcto. APK en `app/build/outputs/apk/debug/app-debug.apk` (9 734 130 bytes), firmado con certificado debug (v2), verificado con `apksigner` y `aapt2`.
 - `lintDebug`: `No issues found.` (0 errores, 0 advertencias).
 - `assembleRelease`: correcto; genera `app-release-unsigned.apk`, sin firmar y no instalable.
