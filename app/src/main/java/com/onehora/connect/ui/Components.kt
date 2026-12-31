@@ -1,13 +1,7 @@
 package com.onehora.connect.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,40 +9,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +69,7 @@ internal fun AppHeader(status: Aut212Status, isTracking: Boolean) {
                     .background(palette.panelRaised),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.foundation.Image(
+                Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     modifier = Modifier.size(34.dp)
@@ -135,8 +117,7 @@ internal fun AppHeader(status: Aut212Status, isTracking: Boolean) {
 internal fun StatusPill(
     label: String,
     color: Color,
-    modifier: Modifier = Modifier,
-    glowing: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
@@ -161,28 +142,28 @@ internal fun StatusPill(
 @Composable
 internal fun SectionBar(selected: AppSection, onSelect: (AppSection) -> Unit) {
     val palette = LocalOneHoraPalette.current
-    androidx.compose.material3.NavigationBar(
+    NavigationBar(
         containerColor = palette.navSurface,
         contentColor = palette.textPrimary,
         tonalElevation = 0.dp
     ) {
         AppSection.values().forEach { item ->
             val active = selected == item
-            androidx.compose.material3.NavigationBarItem(
+            NavigationBarItem(
                 selected = active,
                 onClick = { onSelect(item) },
                 icon = {
-                    val image = when (item) {
-                        AppSection.DEVICE -> Icons.Outlined.Headphones
-                        AppSection.SOUND -> Icons.Outlined.GraphicEq
-                        AppSection.HISTORY -> Icons.Outlined.History
-                        AppSection.SYSTEM -> Icons.Outlined.Settings
+                    val iconRes = when (item) {
+                        AppSection.DEVICE -> R.drawable.ic_nav_device
+                        AppSection.SOUND -> R.drawable.ic_nav_sound
+                        AppSection.HISTORY -> R.drawable.ic_nav_history
+                        AppSection.SYSTEM -> R.drawable.ic_nav_system
                     }
-                    Icon(imageVector = image, contentDescription = null)
+                    Icon(painter = painterResource(iconRes), contentDescription = null)
                 },
                 label = { Text(item.label, fontSize = 12.sp, maxLines = 1) },
                 alwaysShowLabel = true,
-                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = palette.accentStrong,
                     selectedTextColor = palette.textPrimary,
                     indicatorColor = palette.navContainer,
