@@ -72,12 +72,12 @@ class MindAudioEngine private constructor(context: Context) {
     @Synchronized fun selectMode(mode: MindMode) {
         if (rendering) stopInternal()
         val activity = MindActivity.values().first { it.mode == mode }
-        mutableState.value = mutableState.value.copy(mode = mode, activity = activity)
+        mutableState.value = mutableState.value.copy(mode = mode, activity = activity, isPlaying = false, isPaused = false, remainingMillis = null)
     }
 
     @Synchronized fun selectActivity(activity: MindActivity) {
         if (rendering) stopInternal()
-        mutableState.value = mutableState.value.copy(mode = activity.mode, activity = activity)
+        mutableState.value = mutableState.value.copy(mode = activity.mode, activity = activity, isPlaying = false, isPaused = false, remainingMillis = null)
     }
 
     @Synchronized fun setDuration(minutes: Int) {
@@ -119,8 +119,12 @@ class MindAudioEngine private constructor(context: Context) {
                 .setAudioAttributes(attributes)
                 .setOnAudioFocusChangeListener { change ->
                     when (change) {
-                        AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause()
-                        AudioManager.AUDIOFOCUS_GAIN -> resume()
+                        AudioManager.AUDIOFOCUS_LOSS -> stop()
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pause()
+                        AudioManager.AUDIOFOCUS_GAIN -> {
+                            runCatching { track?.setVolume(safeVolume) }
+                            resume()
+                        }
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> runCatching { track?.setVolume(safeVolume * 0.35f) }
                     }
                 }.build()
