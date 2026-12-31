@@ -72,6 +72,8 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
     private var adapterReceiverRegistered = false
     private var headsetProxy: BluetoothHeadset? = null
     private var connectedAddress: String? = null
+    // Referencia efímera al dispositivo ya identificado por HFP; nunca se persiste ni se expone como MAC.
+    private var diagnosticsDevice: BluetoothDevice? = null
 
     private val profileListener = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
@@ -97,6 +99,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
                 val wasConnected = connectedAddress != null
                 headsetProxy = null
                 connectedAddress = null
+                diagnosticsDevice = null
                 mutableStatus.value = Aut212Status(message = "Se perdió la conexión con el perfil HFP.")
                 if (wasConnected) mutableEvents.tryEmit(Aut212Event.DeviceDisconnected)
             }
@@ -166,6 +169,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
             synchronized(this@Aut212BluetoothMonitor) {
                 if (!started) return
                 connectedAddress = device.address
+                diagnosticsDevice = device
                 mutableStatus.update {
                     it.copy(
                         isConnected = true,
@@ -255,6 +259,14 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
     @Synchronized
     fun isActive(): Boolean = started && activeClients > 0
 
+    /**
+     * Devuelve la referencia en memoria del AUT212 ya identificado por HFP para una
+     * inspección BLE/GATT solicitada explícitamente. No devuelve ni persiste su dirección.
+     */
+    @Synchronized
+    fun connectedDeviceForDiagnostics(): BluetoothDevice? =
+        if (started && connectedAddress != null) diagnosticsDevice else null
+
     private fun internalStop() {
         started = false
         activeClients = 0
@@ -265,6 +277,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
             runCatching { adapter?.closeProfileProxy(BluetoothProfile.HEADSET, proxy) }
         }
         connectedAddress = null
+        diagnosticsDevice = null
         mutableStatus.value = Aut212Status(
             message = "Monitorización pausada. Se solicitará una lectura nueva al reanudar."
         )
@@ -294,6 +307,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
                 runCatching { adapter?.closeProfileProxy(BluetoothProfile.HEADSET, proxy) }
             }
             connectedAddress = null
+            diagnosticsDevice = null
             mutableStatus.value = Aut212Status(
                 message = "Bluetooth desactivado. Actívalo para reanudar la lectura HFP."
             )
@@ -386,6 +400,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
 
     private fun markConnected(device: BluetoothDevice) {
         connectedAddress = device.address
+        diagnosticsDevice = device
         mutableStatus.update {
             it.copy(
                 isConnected = true,
@@ -404,6 +419,7 @@ class Aut212BluetoothMonitor private constructor(context: Context) {
         if (!matches) return
         val wasConnected = connectedAddress == device.address
         connectedAddress = null
+        diagnosticsDevice = null
         mutableStatus.value = Aut212Status(message = "AUT212 desconectado.")
         if (wasConnected) mutableEvents.tryEmit(Aut212Event.DeviceDisconnected)
     }
