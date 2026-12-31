@@ -184,7 +184,7 @@ internal fun SystemScreen(
             val gattValue = when (gattInspection.phase) {
                 GattInspectionPhase.COMPLETE -> {
                     val services = gattInspection.services.size
-                    val battery = gattInspection.batteryReadings.count { it.parseable }
+                    val battery = gattInspection.batteryReadings.count { it.percent != null }
                     if (battery > 0) "Inspeccionado: $services servicios, Battery Level leído" else "Inspeccionado: $services servicios (sin Battery Level estándar)"
                 }
                 GattInspectionPhase.ERROR -> "No disponible en la prueba"
