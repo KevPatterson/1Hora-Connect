@@ -62,7 +62,7 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                 letterSpacing = (-1).sp
             )
             Text(
-                "Paisajes sonoros originales para acompañar tu concentración, descanso y bienestar.",
+                "Ruido coloreado generado en el teléfono para acompañar concentración, descanso y bienestar.",
                 color = palette.textSecondary,
                 fontSize = 14.sp,
                 lineHeight = 20.sp
