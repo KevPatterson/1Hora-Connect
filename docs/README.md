@@ -28,7 +28,7 @@ Esta documentación recoge la investigación, las evidencias obtenidas, las deci
 
 ## Estado general
 
-La rama `feature/autonomy-battery-health` consolida la lectura de batería HFP, la autonomía con sesiones explícitas, el seguimiento en segundo plano opcional, un ecualizador local de Android y una interfaz premium con tema claro y oscuro. La recepción del broadcast por una app de terceros, el servicio en segundo plano y el efecto audible del ecualizador siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI. En la auditoría del 30 de diciembre de 2026 se compiló el proyecto, pasaron las 32 pruebas unitarias y `lintDebug` quedó sin hallazgos; no había dispositivo ADB conectado, por lo que el APK no se instaló. El detalle está en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada).
+La versión integrada en `main` consolida la lectura de batería HFP, la autonomía con sesiones explícitas, el seguimiento en segundo plano opcional, un ecualizador local de Android y una interfaz premium con tema claro y oscuro. La recepción del broadcast por una app de terceros, el servicio en segundo plano y el efecto audible del ecualizador siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI. En la auditoría del 30 de diciembre de 2026 se compiló el proyecto, pasaron las 32 pruebas unitarias y `lintDebug` quedó sin hallazgos; no había dispositivo ADB conectado, por lo que el APK no se instaló. El detalle está en [AUDIT-REPORT.md](AUDIT-REPORT.md#8-verificación-ejecutada).
 
 Los documentos distinguen explícitamente entre:
 - **Observado:** aparece directamente en una captura o prueba reproducible.

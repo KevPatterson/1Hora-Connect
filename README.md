@@ -2,7 +2,7 @@
 
 Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en Kotlin y Jetpack Compose, usa únicamente APIs públicas de Android: no lee tráfico HCI, no escanea BLE, no envía comandos propietarios al auricular y no declara permiso de Internet.
 
-## Qué incluye esta rama
+## Qué incluye la aplicación
 
 - Monitorización del perfil HFP mediante `BluetoothHeadset` y receptor del broadcast público `ACTION_VENDOR_SPECIFIC_HEADSET_EVENT`.
 - Lectura de batería desde el mensaje HFP `+IPHONEACCEV` observado en las capturas del AUT212, con conversión AOSP (`raw 0..9 → 10..100 %`).

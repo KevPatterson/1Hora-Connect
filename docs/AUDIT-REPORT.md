@@ -1,7 +1,7 @@
 # Informe de auditoría — 1Hora Connect
 
 Fecha: 30 de diciembre de 2026.
-Rama auditada: `feature/autonomy-battery-health` (línea base `135ab5b`, PR #2 abierto contra `feature/bluetooth-battery-module`).
+Rama auditada: `feature/autonomy-battery-health` (línea base `135ab5b`). El trabajo se integró en `main` mediante los PR #2 y #1, fusionados el 31 de diciembre de 2026; el árbol de `main` quedó idéntico al de la rama auditada y se volvió a compilar y probar desde cero con los mismos resultados.
 Objetivo: auditar la app Android/Kotlin/Compose de los auriculares 1Hora AUT212, corregir y consolidar la lectura de batería HFP, las sesiones y la autonomía, el ecualizador local, el seguimiento en segundo plano y la interfaz; documentar con honestidad qué se verificó y qué no.
 
 ## 1. Resumen ejecutivo
@@ -148,6 +148,8 @@ Resultado final en `app/build/reports/lint-results-debug.txt`: `No issues found.
 |---|---|---:|---|---|
 | Debug | `app/build/outputs/apk/debug/app-debug.apk` | 9 734 130 bytes | `5CE0DBB68FD4CCB17BF528B5EE192690A737E59F23B18D5E4F3D3F82802E9CC2` | `apksigner`: `Verifies`; esquema v2; certificado `CN=Android Debug` |
 | Release sin firmar | `app/build/outputs/apk/release/app-release-unsigned.apk` | 6 596 543 bytes | `1E80329DA191109C1C6DE2F2BBE9E589F8A66D2761344E0539288FEDEC8887AA` | `apksigner`: `DOES NOT VERIFY` (`Missing META-INF/MANIFEST.MF`); no instalable hasta firmarlo |
+
+Esos valores corresponden a la compilación limpia de la rama auditada. Tras integrar en `main` se repitió `clean testDebugUnitTest assembleDebug lintDebug assembleRelease` con el mismo resultado (`BUILD SUCCESSFUL`, 32 pruebas correctas y `lintDebug` sin hallazgos); el APK debug regenerado midió 9 701 810 bytes (SHA-256 `05EC593A56EA8FC4DAE260BBF7677CC53DB8AB73B115C9B71E58EF4041309430`) y el release sin firmar 6 596 543 bytes (SHA-256 `889062AC0D612391A70E8090F7C67C3671A0624695995EE6321770275D53CC40`). El empaquetado no es reproducible byte a byte entre compilaciones, por eso cambian los hashes.
 
 Verificación del APK debug con `aapt2 dump badging` y `aapt2 dump permissions`:
 
