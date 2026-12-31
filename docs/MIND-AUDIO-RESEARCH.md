@@ -56,8 +56,8 @@ Los colores describen la densidad espectral de potencia (PSD), no una frecuencia
 | Blanco | Plana; 0 dB/octava; igual potencia por Hz | Secuencia pseudoaleatoria uniforme | Clásico |
 | Rosa | Aproximadamente −3 dB/octava; potencia ∝ 1/f | Filtro IIR de suma de polos estilo Paul Kellet | Clásico |
 | Marrón / rojo | Aproximadamente −6 dB/octava; potencia ∝ 1/f² en la región de interés | Integrador con fuga para evitar deriva ilimitada | Clásico |
-| Azul | Aproximadamente +3 dB/octava | Diferencia de primera orden de ruido blanco | Clásico, limitado por Nyquist |
-| Violeta | Aproximadamente +6 dB/octava | Diferencia de segunda orden de ruido blanco | Clásico, limitado por Nyquist |
+| Azul | Aproximadamente +3 dB/octava | Diferenciador fraccional FIR de orden 0.5 | Aproximación de banda limitada |
+| Violeta | Aproximadamente +6 dB/octava | Diferencia de primera orden de ruido blanco | Clásico, limitado por Nyquist |
 | Gris | No hay una curva universal para todas las condiciones | Rosa más shelves graves/agudos suaves como aproximación perceptual | **Aproximación**, no calibración IEC/ISO |
 | Verde | Uso informal: énfasis de frecuencias medias; no tiene definición única | Filtro pasa-banda centrado en 500 Hz, Q=0.9 | **Perfil de producto**, no estándar universal |
 
@@ -72,7 +72,7 @@ ISO 226:2023 especifica contornos normales de igual sonoridad para tonos puros b
 - Blanco: PRNG xorshift32 con semilla por sesión.
 - Rosa: filtro IIR de suma de polos, con estado independiente por sesión.
 - Marrón: integrador con fuga, para evitar una caminata browniana ilimitada.
-- Azul y violeta: diferencias discretas de primera y segunda orden; sus perfiles aumentan hacia Nyquist y no son rampas infinitas.
+- Azul: diferenciador fraccional FIR de orden 0.5, que aproxima una PSD proporcional a f en la banda útil. Violeta: diferenciador discreto de primer orden, cuya PSD aumenta aproximadamente como f². Ambos quedan limitados por la frecuencia de Nyquist.
 - Gris: ruido rosa con compensación shelf moderada de graves y agudos; deliberadamente no se etiqueta como un inverso exacto de A-weighting.
 - Verde: biquad pasa-banda a 500 Hz, Q=0.9.
 - Se limita el pico digital de la señal y el control de volumen Android. La app no mide dB SPL: el nivel acústico real depende del teléfono, DAC, firmware, auricular, sellado, volumen Android y ajuste físico.
@@ -94,7 +94,7 @@ ISO 226:2023 especifica contornos normales de igual sonoridad para tonos puros b
 - Los ruidos azul y violeta concentran más energía en agudos y pueden resultar molestos; la interfaz recomienda comenzar muy bajo.
 - No uses sonidos continuos a volumen alto ni si causan dolor, zumbidos, presión o incomodidad.
 - La aplicación no diagnostica TDAH, no trata insomnio ni ansiedad y no sustituye evaluación o tratamiento clínico.
-- Aún deben validarse la respuesta espectral mediante FFT, la sonoridad percibida, la salida de los AUT212, consumo, reproducción en pantalla apagada, Doze y diferentes dispositivos.
+- Las pruebas JVM calculan espectros por FFT (Welch-style) y comprueban las pendientes por octava para ruido blanco, rosa, marrón, azul y violeta, además de la concentración de la banda verde. Esto valida el generador matemático en software, no la respuesta acústica final de los auriculares. Aún deben medirse la sonoridad percibida, la salida real de los AUT212, consumo, reproducción en pantalla apagada, Doze y diferentes dispositivos.
 
 ## Fuentes
 
