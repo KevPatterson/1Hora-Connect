@@ -79,7 +79,6 @@ class MindAudioService : Service() {
                     if (!state.isPlaying && !state.isPaused) {
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
-                        cancel()
                     } else {
                         updateNotification()
                     }
