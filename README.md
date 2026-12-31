@@ -1,6 +1,6 @@
 # 1Hora Connect
 
-Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en Kotlin y Jetpack Compose, usa únicamente APIs públicas de Android: no lee tráfico HCI, no escanea BLE, no envía comandos propietarios al auricular y no declara permiso de Internet.
+Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en Kotlin y Jetpack Compose, usa APIs públicas de Android: no lee tráfico HCI, no escanea dispositivos BLE, no envía comandos propietarios al auricular y no declara permiso de Internet. Incluye una inspección GATT de solo lectura, iniciada expresamente por el usuario y limitada al AUT212 previamente identificado por HFP.
 
 ## Qué incluye la aplicación
 
@@ -10,19 +10,21 @@ Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en
 - Repositorio único de batería con estimación de autonomía restante, sesiones de uso con modo explícito (`Izquierdo`, `Derecho`, `Ambos`), integridad, confianza, interrupciones y persistencia local versionada sin direcciones MAC.
 - Tendencia de autonomía por modo comparable, solo con sesiones completas; nunca se presenta como salud química de la batería (SOH).
 - Seguimiento opcional en segundo plano con foreground service de tipo `connectedDevice`, permiso `POST_NOTIFICATIONS` en Android 13+, notificación persistente con acción «Detener» y cumplimiento de Android 13–15.
-- Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesión de audio del teléfono, etiquetado explícitamente como local y separado del DSP interno de los AUT212; estado honesto si el efecto no está disponible.
+- Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesión de audio del teléfono, perfiles genéricos, bandas reales del efecto, controles manuales, compensación opcional de headroom y estado honesto si el efecto no está disponible; no escribe en el DSP interno de los AUT212.
+- Inspector GATT de solo lectura a petición del usuario: examina el dispositivo ya identificado por HFP, enumera servicios/características y lee únicamente Battery Level estándar si se ofrece como READ; no realiza escaneo BLE ni escribe al dispositivo.
+- Antigüedad relativa del último informe HFP y reinicio de la ventana de estimación al desconectarse, evitando extrapolar descarga durante intervalos sin telemetría.
 - Interfaz premium con cuatro secciones (Dispositivo, Sonido, Historial y Sistema), tema claro/oscuro/automático persistente, animaciones sutiles respetando la escala de animación del sistema, estados vacíos, de error, de permiso y confirmaciones.
 - Pruebas unitarias JVM del parser HFP, la calculadora de autonomía, las reglas y el códec de sesiones, la tendencia por modo y las curvas del ecualizador.
 
 ## Estado de validación
 
-Las capturas HCI demuestran que el AUT212 emite `AT+IPHONEACCEV=1,1,<valor>` por HFP (raw 9 → 100 %, raw 8 → 90 %). La app escucha el broadcast público de Android.
+Las capturas HCI demuestran que el AUT212 emite `AT+IPHONEACCEV=1,1,<valor>` por HFP (raw 9 → 100 %, raw 8 → 90 %). La app escucha el broadcast público de Android. El inspector GATT ya está implementado, pero todavía no se ha ejecutado con éxito en el AUT212 físico; no debe confundirse la capacidad del inspector con servicios realmente encontrados en el auricular.
 
 En la auditoría del 30 de diciembre de 2026, con JDK 17, Gradle 8.9 y SDK 35, el proyecto compiló, las 32 pruebas unitarias JVM pasaron (0 fallos), `lintDebug` quedó sin hallazgos y se generó un APK debug firmado y verificado (`app/build/outputs/apk/debug/app-debug.apk`). `assembleRelease` genera un APK sin firmar. No había ningún dispositivo ADB conectado, así que **no se instaló el APK**.
 
 **La recepción efectiva de ese broadcast por una app de terceros, el seguimiento en segundo plano y el ecualizador local siguen pendientes de validación en el Samsung Galaxy S24 FE / One UI**; consulte [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md#8-verificación-ejecutada) para conocer exactamente qué se ejecutó y qué no.
 
-El evento `+IPHONEACCEV` no contiene un campo izquierda/derecha; por eso la UI habla de «batería del auricular conectado» y pide al usuario que elija el modo de sesión. La batería del estuche no tiene telemetría verificada y se muestra como «en estudio». No se identificó ningún servicio GATT ni protocolo de escritura de EQ, ANC, modo gaming o firmware.
+El evento `+IPHONEACCEV` no contiene un campo izquierda/derecha; por eso la UI habla de «batería del auricular conectado» y pide al usuario que elija el modo de sesión. La batería del estuche no tiene telemetría verificada y se muestra como «en estudio». No se ha identificado aún ningún servicio GATT del AUT212 ni protocolo de escritura de EQ, ANC, modo gaming o firmware. El inspector es una herramienta de descubrimiento de solo lectura, no evidencia de compatibilidad.
 
 ## Compilación
 
@@ -52,7 +54,7 @@ El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`. Las instrucci
 - `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_CONNECTED_DEVICE`: servicio de seguimiento solicitado por el usuario.
 - `MODIFY_AUDIO_SETTINGS`: ecualizador local de Android.
 - `BLUETOOTH` y `BLUETOOTH_ADMIN` solo hasta Android 11 (`maxSdkVersion=30`).
-- Sin permiso `INTERNET`; sin BLE; sin datos en la nube. Las copias de seguridad y la transferencia entre dispositivos excluyen los datos de la app.
+- Sin permiso `INTERNET`; sin escaneo BLE ni permiso `BLUETOOTH_SCAN`; una conexión GATT temporal solo se abre tras acción expresa del usuario sobre el dispositivo AUT212 identificado por HFP; sin datos en la nube. Las copias de seguridad y la transferencia entre dispositivos excluyen los datos de la app.
 
 ## Documentación
 
