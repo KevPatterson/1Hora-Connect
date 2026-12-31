@@ -105,9 +105,11 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
             Text("∞ reproduce hasta que detengas la sesión.", color = palette.textSecondary, fontSize = 11.sp)
         }
         PanelSurface {
-            SectionEyebrow("INTENSIDAD DE MODULACIÓN")
-            Text("Solo se aplica al modo de estímulo. Es experimental y no equivale a estimulación cerebral ni a tratamiento del TDAH.", color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-            Slider(value = state.intensity, onValueChange = engine::setIntensity, valueRange = 0f..0.18f)
+            if (state.mode == MindMode.ADHD_FOCUS) {
+                SectionEyebrow("INTENSIDAD DE MODULACIÓN")
+                Text("Experimental y opcional. No equivale a estimulación cerebral ni a tratamiento del TDAH.", color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
+                Slider(value = state.intensity, onValueChange = engine::setIntensity, valueRange = 0f..0.18f)
+            }
             SectionEyebrow("VOLUMEN")
             Slider(value = state.volume, onValueChange = engine::setVolume, valueRange = 0.05f..0.7f)
             Text("Mantén un volumen cómodo y bajo. La exposición alta o prolongada puede dañar la audición.", color = palette.warning, fontSize = 11.sp)
