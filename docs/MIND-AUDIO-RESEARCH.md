@@ -25,7 +25,7 @@ Nigg et al. (2024), *Systematic Review and Meta-Analysis: Do White Noise and Pin
 - El análisis no identificó ensayos de ruido marrón para TDAH. El artículo menciona una sola investigación de ruido rosa dentro de la base de estudios de atención.
 - La intensidad mínima eficaz y los niveles seguros para uso continuado siguen sin estar establecidos.
 
-**Conclusión de producto:** blanco y rosa son opciones razonables para pruebas personales de atención porque cuentan con cierta evidencia experimental, de efecto pequeño. No se promete que funcionen en una persona concreta. Marrón, azul, violeta, gris y verde se ofrecen por preferencia acústica, sin atribuirles eficacia clínica.
+**Conclusión de producto:** blanco y rosa son opciones razonables para pruebas personales de atención porque cuentan con cierta evidencia experimental, de efecto pequeño. No se promete que funcionen en una persona concreta. Marrón, azul, violeta, gris y verde se ofrecen por preferencia acústica, sin atribuirles eficacia clínica.\n\n### Música modulada no equivale a ruido modulado\n\nWoods et al. (2024), *Rapid modulation in music supports attention in listeners with attentional difficulties*, Communications Biology, DOI: 10.1038/s42003-024-07026-3, estudió música de fondo con diferentes modulaciones de amplitud (incluidas condiciones de 8, 16 y 32 Hz). Los estímulos eran música, no ruido blanco/rosa/marrón aislado. Aunque la condición con modulación rápida y la condición de 16 Hz aportan una hipótesis interesante, el resultado no valida aplicar 16 Hz a un generador de ruido de esta app. Por rigor, 1Hora Mind Audio **no aplica modulación de 16 Hz al ruido** ni lo presenta como neuroestimulación.
 
 ## Evidencia sobre sueño y ruido continuo
 
@@ -79,12 +79,12 @@ ISO 226:2023 especifica contornos normales de igual sonoridad para tonos puros b
 
 ## Diseño de la experiencia
 
-- Cualquier color puede seleccionarse en concentración, modo TDAH, dormir, relajarse o meditar.
+- Cualquier color puede seleccionarse en concentración, modo de atención/TDAH, dormir, relajarse o meditar.\n- La preferencia de color se guarda por separado para cada modo (Concentración, Atención, Dormir, Relajarse y Meditar).\n- Las sesiones de dormir reducen el nivel digital durante los últimos 60 segundos del temporizador para terminar suavemente; no se afirma que esto mejore el sueño.
 - La elección se guarda localmente.
 - Cambiar el color detiene la sesión activa para que la nueva señal empiece desde un generador limpio y sin fundir perfiles accidentalmente.
 - El temporizador ofrece 15, 25, 50, 90 minutos o reproducción continua.
 - El servicio foreground `mediaPlayback` mantiene la reproducción con controles de notificación.
-- La modulación de amplitud opcional del modo TDAH es un parámetro experimental del generador de ruido, no neuroestimulación ni una réplica de música modulada estudiada en ensayos.
+- No se aplica modulación de amplitud de 16 Hz al ruido. La investigación de Woods et al. examinó música modulada y no permite trasladar ese resultado a ruido coloreado aislado.
 - Las sesiones se generan localmente sin red, micrófono ni telemetría.
 
 ## Seguridad auditiva y limitaciones
