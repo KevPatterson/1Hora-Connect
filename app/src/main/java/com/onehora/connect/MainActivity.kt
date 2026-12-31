@@ -419,6 +419,20 @@ private fun copyDiagnostics(
         com.onehora.connect.bluetooth.GattInspectionPhase.ERROR -> "Error: ${gattInspection.message}"
         com.onehora.connect.bluetooth.GattInspectionPhase.CANCELLED -> "Cancelado"
     }
+    val gattDetails = if (gattInspection.services.isEmpty()) {
+        "Sin lista de servicios disponible."
+    } else {
+        gattInspection.services.joinToString(separator = "\n") { service ->
+            val characteristics = service.characteristics.joinToString(separator = "; ") { characteristic ->
+                "${characteristic.uuid} [${characteristic.properties.joinToString(", ")}]"
+            }
+            "${service.uuid} ${service.name}: $characteristics"
+        }
+    }
+    val batteryGATT = gattInspection.batteryReadings.joinToString(separator = "; ") { reading ->
+        "servicio #${reading.serviceNumber}=${reading.percent?.let { "$it%" } ?: "sin valor válido"}"
+    }.ifBlank { "Sin lecturas Battery Level" }
+
     val report = """
         Diagnóstico de 1Hora Connect
         App: $appVersion
@@ -430,6 +444,9 @@ private fun copyDiagnostics(
         Seguimiento en segundo plano activo: $trackingRunning
         Sesiones guardadas: $sessionsCount
         Inspección BLE/GATT: $gattSummary
+        Battery Level GATT: $batteryGATT
+        Servicios GATT:
+        $gattDetails
         Privacidad: sin direcciones MAC, sin identificadores Bluetooth persistidos, sin captura HCI adjunta
     """.trimIndent()
 
