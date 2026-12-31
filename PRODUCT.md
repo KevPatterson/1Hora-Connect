@@ -17,7 +17,7 @@ Operate. The user enters to check status or perform a task, not to browse conten
 - HFP does not identify left versus right; the app must ask the user to select the session mode.
 - No verified charging-case telemetry.
 - No BLE/GATT service of the AUT212 has been verified in hardware captures yet. An optional read-only GATT inspector may connect only to the AUT212 already identified through HFP, at the user's request; it does not scan or write. No proprietary write protocol for EQ, ANC, gaming mode, gesture remapping, or OTA is verified.
-- The Android equalizer is local to the phone audio session and must not be described as an earbud DSP control. Its included tonal presets are generic, not measured AUT212 AutoEQ curves; optional headroom compensation is static pre-attenuation, not a dynamic limiter.
+- The Android equalizer is local to the phone audio session and must not be described as an earbud DSP control. Its included tonal presets are generic, not measured AUT212 AutoEQ curves; users may save local presets tied to the current Android band frequencies; optional headroom compensation is static pre-attenuation, not a dynamic limiter.
 - Do not invent measurements, protocol support, or capabilities.
 - Local data only; no cloud sync and no Internet permission.
 
