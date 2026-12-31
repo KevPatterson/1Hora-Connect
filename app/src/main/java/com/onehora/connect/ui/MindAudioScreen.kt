@@ -30,14 +30,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.onehora.connect.mind.MindActivity
 import com.onehora.connect.mind.MindAudioEngine
+import com.onehora.connect.mind.MindAudioService
 import com.onehora.connect.mind.MindMode
 import java.util.concurrent.TimeUnit
 
 @Composable
 internal fun MindAudioScreen(engine: MindAudioEngine) {
     val state by engine.state.collectAsState()
+    val context = LocalContext.current
     val palette = LocalOneHoraPalette.current
     val activities = MindActivity.values().filter { it.mode == state.mode }
     val selected = state.activity.takeIf { it.mode == state.mode } ?: activities.first()
@@ -135,14 +138,14 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                     label = if (state.isPlaying) "Pausar" else if (state.isPaused) "Continuar" else "Reproducir",
                     onClick = {
                         when {
-                            state.isPlaying -> engine.pause()
-                            state.isPaused -> engine.resume()
-                            else -> engine.start(selected, state.durationMinutes, state.intensity, state.volume)
+                            state.isPlaying -> MindAudioService.pause(context)
+                            state.isPaused -> MindAudioService.resume(context)
+                            else -> MindAudioService.start(context, selected, state.durationMinutes, state.intensity, state.volume)
                         }
                     },
                     modifier = Modifier.weight(1f)
                 )
-                SecondaryButton("Detener", onClick = engine::stop, modifier = Modifier.weight(1f))
+                SecondaryButton("Detener", onClick = { MindAudioService.stop(context) }, modifier = Modifier.weight(1f))
             }
         }
         PanelSurface {
