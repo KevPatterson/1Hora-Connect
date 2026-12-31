@@ -52,6 +52,14 @@ data class GattBatteryReading(
     val detail: String
 )
 
+data class GattDeviceInfoReading(
+    val serviceNumber: Int,
+    val name: String,
+    val uuid: String,
+    val value: String?,
+    val detail: String
+)
+
 data class GattInspectionState(
     val phase: GattInspectionPhase = GattInspectionPhase.IDLE,
     val message: String = "Todavía no se han examinado los servicios BLE/GATT.",
