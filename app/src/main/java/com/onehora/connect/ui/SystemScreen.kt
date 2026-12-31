@@ -242,7 +242,7 @@ private fun RowScope.ThemeChip(label: String, selected: Boolean, onClick: () -> 
     Box(
         modifier = Modifier
             .weight(1f)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) palette.accent.copy(alpha = 0.16f) else palette.panelRaised)
             .border(
