@@ -87,7 +87,7 @@ internal fun AppHeader(status: Aut212Status, isTracking: Boolean) {
                 Text(
                     "CONNECT",
                     color = palette.textSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 2.1.sp
                 )
@@ -131,7 +131,7 @@ internal fun StatusPill(
         Text(
             label,
             color = color,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.7.sp,
             maxLines = 1
@@ -204,7 +204,7 @@ internal fun SectionEyebrow(text: String, color: Color? = null) {
     Text(
         text,
         color = color ?: palette.textTertiary,
-        fontSize = 10.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.4.sp,
         lineHeight = 12.sp
@@ -278,7 +278,7 @@ internal fun SecondaryButton(
 internal fun MiniMetric(label: String, value: String) {
     val palette = LocalOneHoraPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = palette.textTertiary, fontSize = 10.sp, letterSpacing = 0.8.sp, maxLines = 1)
+        Text(label, color = palette.textTertiary, fontSize = 12.sp, letterSpacing = 0.8.sp, maxLines = 1)
         Text(value, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -294,8 +294,8 @@ internal fun GestureTag(label: String, code: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(label, color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(code, color = palette.textSecondary, fontSize = 9.sp, maxLines = 1)
+        Text(label, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(code, color = palette.textSecondary, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -307,12 +307,12 @@ internal fun DiagnosticRow(label: String, value: String, positive: Boolean) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = palette.textSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text(label, color = palette.textSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
         Spacer(Modifier.size(10.dp))
         Text(
             value,
             color = if (positive) palette.positive else palette.warning,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
