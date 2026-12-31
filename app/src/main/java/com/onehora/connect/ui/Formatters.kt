@@ -64,3 +64,13 @@ internal fun interruptionLabel(kind: InterruptionKind): String = when (kind) {
     InterruptionKind.CHARGING_DETECTED -> "Carga detectada"
     InterruptionKind.PROCESS_RESTART -> "Reinicio del proceso"
 }
+
+internal fun formatRelativeAge(timestampMillis: Long, nowMillis: Long): String {
+    val elapsed = (nowMillis - timestampMillis).coerceAtLeast(0L)
+    return when {
+        elapsed < 60_000L -> "hace unos segundos"
+        elapsed < 60L * 60L * 1000L -> "hace ${elapsed / 60_000L} min"
+        elapsed < 24L * 60L * 60L * 1000L -> "hace ${elapsed / (60L * 60L * 1000L)} h"
+        else -> "hace ${elapsed / (24L * 60L * 60L * 1000L)} días"
+    }
+}
