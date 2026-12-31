@@ -121,7 +121,7 @@ internal fun StatusPill(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(color.copy(alpha = 0.12f))
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +184,7 @@ internal fun PanelSurface(
     val palette = LocalOneHoraPalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = tint ?: palette.panel,
         border = BorderStroke(1.dp, palette.line.copy(alpha = 0.75f))
     ) {
@@ -236,7 +236,7 @@ internal fun PrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.accent,
             contentColor = palette.onAccent,
@@ -262,7 +262,7 @@ internal fun SecondaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(15.dp),
+        shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, palette.line),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = palette.panelRaised,
