@@ -1,6 +1,7 @@
 package com.onehora.connect.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,9 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onehora.connect.R
 import com.onehora.connect.battery.AutonomyEstimate
 import com.onehora.connect.battery.BatterySession
 import com.onehora.connect.battery.EarbudMode
@@ -219,7 +223,16 @@ private fun DeviceHero(status: Aut212Status) {
                 )
             }
         }
-        EarbudsArtwork(modifier = Modifier.fillMaxWidth().height(165.dp).align(Alignment.Center))
+        Image(
+            painter = painterResource(R.drawable.aut212_product),
+            contentDescription = "Fotografía real de los auriculares 1Hora AUT212",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(170.dp)
+                .align(Alignment.Center)
+                .padding(horizontal = 18.dp, vertical = 10.dp)
+        )
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 15.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -238,7 +251,7 @@ private fun DeviceHero(status: Aut212Status) {
             )
         }
         Text(
-            "VISUALIZACIÓN ILUSTRATIVA",
+            "FOTO REAL",
             color = palette.textSecondary,
             fontSize = 9.sp,
             letterSpacing = 1.0.sp,
