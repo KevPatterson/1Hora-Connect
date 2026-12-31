@@ -65,7 +65,8 @@ object GattDiagnosticsFormatter {
 
     /** Battery Level es un entero unsigned de 8 bits en el rango estándar 0–100. */
     fun parseBatteryLevel(value: ByteArray): Int? {
-        val raw = value.firstOrNull()?.toInt()?.and(0xFF) ?: return null
+        if (value.size != 1) return null
+        val raw = value[0].toInt() and 0xFF
         return raw.takeIf { it in 0..100 }
     }
 }
