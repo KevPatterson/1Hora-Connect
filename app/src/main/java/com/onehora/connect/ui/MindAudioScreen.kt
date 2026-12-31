@@ -40,42 +40,27 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
     val state by engine.state.collectAsState()
     val palette = LocalOneHoraPalette.current
     val activities = MindActivity.values().filter { it.mode == state.mode }
-    val selected = if (state.activity.mode == state.mode) state.activity else activities.first()
+    val selected = state.activity.takeIf { it.mode == state.mode } ?: activities.first()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             SectionEyebrow("1HORA · MIND AUDIO")
-            Text(
-                "Encuentra tu\nritmo mental.",
-                color = palette.textPrimary,
-                fontSize = 34.sp,
-                lineHeight = 37.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-1).sp
-            )
-            Text(
-                "Paisajes sonoros originales para acompañar tu concentración, descanso y bienestar.",
-                color = palette.textSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
-            )
+            Text("Encuentra tu\nritmo mental.", color = palette.textPrimary, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp)
+            Text("Paisajes sonoros originales para acompañar tu concentración, descanso y bienestar.", color = palette.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
         }
         PanelSurface(tint = palette.heroPanel) {
             SectionEyebrow("ELIGE TU OBJETIVO", color = palette.cyan)
-            val modes = MindMode.values()
-            modes.chunked(2).forEach { rowModes ->
+            MindMode.values().chunked(2).forEach { rowModes ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowModes.forEach { mode ->
                         val active = state.mode == mode
                         Column(
-                            modifier = Modifier.weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                 .background(if (active) palette.accent.copy(alpha = 0.20f) else palette.panelRaised)
-                                .clickable { engine.stop() }
-                                .padding(12.dp)
-                                .clickable { /* mode selection handled below by selection action */ },
+                                .clickable { engine.selectMode(mode) }
+                                .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(mode.title, color = if (active) palette.accentStrong else palette.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -85,21 +70,15 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                     if (rowModes.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Text(
-                "Selecciona una actividad y pulsa reproducir para comenzar.",
-                color = palette.textTertiary,
-                fontSize = 11.sp
-            )
         }
         PanelSurface {
             SectionEyebrow("ACTIVIDAD")
             activities.forEach { activity ->
                 val active = selected == activity
                 Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(if (active) palette.panelRaised else palette.panel)
-                        .clickable { engine.stop() }
+                        .clickable { engine.selectActivity(activity) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -111,27 +90,24 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
         }
         PanelSurface {
             SectionEyebrow("DURACIÓN")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(15, 25, 50, 90, 0).forEach { minutes ->
                     val label = if (minutes == 0) "∞" else "$minutes′"
                     Text(
                         label,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                            .background(palette.panelRaised).padding(vertical = 12.dp),
+                            .background(if (state.durationMinutes == minutes) palette.accent.copy(alpha = 0.22f) else palette.panelRaised)
+                            .clickable { engine.setDuration(minutes) }.padding(vertical = 12.dp),
                         color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-            Text("Elige una duración antes de iniciar. ∞ reproduce hasta que detengas la sesión.", color = palette.textSecondary, fontSize = 11.sp)
+            Text("∞ reproduce hasta que detengas la sesión.", color = palette.textSecondary, fontSize = 11.sp)
         }
         PanelSurface {
-            SectionEyebrow("INTENSIDAD DE TEXTURA")
-            Text("La modulación rítmica es experimental y opcional; no equivale a estimulación cerebral ni a tratamiento del TDAH.", color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
-            Slider(
-                value = state.intensity,
-                onValueChange = { /* applied on next session */ },
-                valueRange = 0f..0.18f
-            )
+            SectionEyebrow("INTENSIDAD DE MODULACIÓN")
+            Text("Solo se aplica al modo de estímulo. Es experimental y no equivale a estimulación cerebral ni a tratamiento del TDAH.", color = palette.textSecondary, fontSize = 11.sp, lineHeight = 16.sp)
+            Slider(value = state.intensity, onValueChange = engine::setIntensity, valueRange = 0f..0.18f)
             SectionEyebrow("VOLUMEN")
             Slider(value = state.volume, onValueChange = engine::setVolume, valueRange = 0.05f..0.7f)
             Text("Mantén un volumen cómodo y bajo. La exposición alta o prolongada puede dañar la audición.", color = palette.warning, fontSize = 11.sp)
@@ -147,11 +123,11 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     SectionEyebrow(if (state.isPlaying) "REPRODUCIENDO" else if (state.isPaused) "EN PAUSA" else "LISTO")
-                    Text(state.activity.title, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(selected.title, color = palette.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(state.remainingMillis?.let { formatRemaining(it) } ?: "Sin límite de tiempo", color = palette.textSecondary, fontSize = 12.sp)
                 }
             }
-            if (state.error != null) Text(state.error!!, color = palette.warning, fontSize = 12.sp)
+            state.error?.let { Text(it, color = palette.warning, fontSize = 12.sp) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
                     label = if (state.isPlaying) "Pausar" else if (state.isPaused) "Continuar" else "Reproducir",
@@ -159,7 +135,7 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                         when {
                             state.isPlaying -> engine.pause()
                             state.isPaused -> engine.resume()
-                            else -> engine.start(selected, 25, state.intensity, state.volume)
+                            else -> engine.start(selected, state.durationMinutes, state.intensity, state.volume)
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -168,12 +144,9 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
             }
         }
         PanelSurface {
-            SectionEyebrow("QUÉ SABEMOS")
-            Text(
-                "La investigación sugiere que ciertas modulaciones de música pueden influir en tareas de atención en algunas personas. La respuesta varía y no demuestra que cualquier audio modulado mejore el TDAH. La música puede ayudar a la calidad subjetiva del sueño, aunque no se ha demostrado que cure el insomnio.",
-                color = palette.textSecondary, fontSize = 11.sp, lineHeight = 17.sp
-            )
-            Text("Las pistas de esta primera versión se sintetizan en el teléfono. No son grabaciones de Brain.fm ni han sido validadas clínicamente.", color = palette.textTertiary, fontSize = 10.sp, lineHeight = 15.sp)
+            SectionEyebrow("BASE CIENTÍFICA Y LÍMITES")
+            Text("Algunos estudios sugieren que ciertas modulaciones de música pueden influir en tareas de atención en algunas personas. La respuesta varía y no demuestra que cualquier audio modulado mejore el TDAH. La música puede ayudar a la calidad subjetiva del sueño, aunque no se ha demostrado que cure el insomnio.", color = palette.textSecondary, fontSize = 11.sp, lineHeight = 17.sp)
+            Text("Estas pistas se sintetizan en el teléfono. No son grabaciones de Brain.fm ni han sido validadas clínicamente.", color = palette.textTertiary, fontSize = 10.sp, lineHeight = 15.sp)
         }
     }
 }
