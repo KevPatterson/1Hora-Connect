@@ -70,19 +70,23 @@ class MindAudioEngine private constructor(context: Context) {
     private var focusRequest: AudioFocusRequest? = null
 
     @Synchronized fun selectMode(mode: MindMode) {
+        if (rendering) stopInternal()
         val activity = MindActivity.values().first { it.mode == mode }
         mutableState.value = mutableState.value.copy(mode = mode, activity = activity)
     }
 
     @Synchronized fun selectActivity(activity: MindActivity) {
+        if (rendering) stopInternal()
         mutableState.value = mutableState.value.copy(mode = activity.mode, activity = activity)
     }
 
     @Synchronized fun setDuration(minutes: Int) {
+        if (rendering) return
         mutableState.value = mutableState.value.copy(durationMinutes = minutes.coerceIn(0, 240))
     }
 
     @Synchronized fun setIntensity(value: Float) {
+        if (rendering) return
         mutableState.value = mutableState.value.copy(intensity = value.coerceIn(0f, 0.18f))
     }
 
