@@ -363,8 +363,7 @@ internal fun ConnectionCard(status: Aut212Status) {
             Spacer(Modifier.size(10.dp))
             StatusPill(
                 if (status.isConnected) "ACTIVO" else "INACTIVO",
-                if (status.isConnected) palette.positive else palette.textSecondary,
-                glowing = status.isConnected
+                if (status.isConnected) palette.positive else palette.textSecondary
             )
         }
         Hairline()

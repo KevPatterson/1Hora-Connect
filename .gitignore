@@ -8,3 +8,17 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Impeccable: keep shared project context and design artifacts tracked.
+# Ignore only local/runtime state and generated screenshots.
+**/.impeccable/config.local.json
+**/.impeccable/hook.cache.json
+**/.impeccable/hook.pending.json
+**/.impeccable/*.png
+**/.impeccable/review/
+**/.impeccable/questions/
+**/.impeccable/live/server.json
+**/.impeccable/live/sessions/
+**/.impeccable/live/previews/
+**/.impeccable/live/annotations/
+**/.impeccable/live/cache/

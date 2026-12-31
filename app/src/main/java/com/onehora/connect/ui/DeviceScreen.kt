@@ -68,7 +68,7 @@ internal fun DeviceScreen(
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             SectionEyebrow("MI DISPOSITIVO")
             Text(
-                "Tu sonido.\nBajo control.",
+                "Tus AUT212.\nSin suposiciones.",
                 color = palette.textPrimary,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -76,10 +76,10 @@ internal fun DeviceScreen(
                 letterSpacing = (-1.1).sp
             )
             Text(
-                "Todo lo que sabemos de tus AUT212, en un solo lugar.",
+                "Conexión, batería y autonomía. Sin inventar datos.",
                 color = palette.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
         }
 
@@ -199,26 +199,25 @@ private fun DeviceHero(status: Aut212Status) {
         modifier = Modifier
             .fillMaxWidth()
             .height(205.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(palette.heroPanel, palette.panel)))
-            .border(1.dp, palette.line.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(palette.heroPanel)
+            .border(1.dp, palette.line, RoundedCornerShape(22.dp))
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(palette.glow.copy(alpha = 0.28f), Color.Transparent),
-                    center = Offset(size.width * 0.52f, size.height * 0.48f),
-                    radius = size.height * 0.9f
-                ),
-                radius = size.height * 0.9f,
-                center = Offset(size.width * 0.52f, size.height * 0.48f)
-            )
-            drawCircle(
-                color = palette.glow.copy(alpha = 0.20f),
-                radius = size.height * 0.38f,
-                center = Offset(size.width * 0.52f, size.height * 0.48f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-            )
+            val railColor = if (status.isConnected) palette.accent else palette.line
+            val y = 22.dp.toPx()
+            val left = size.width * 0.58f
+            val segment = 15.dp.toPx()
+            val gap = 6.dp.toPx()
+            repeat(4) { index ->
+                val x = left + index * (segment + gap)
+                drawLine(
+                    color = if (status.isConnected || index == 0) railColor else palette.line.copy(alpha = 0.55f),
+                    start = Offset(x, y),
+                    end = Offset(x + segment, y),
+                    strokeWidth = 2.dp.toPx()
+                )
+            }
         }
         EarbudsArtwork(modifier = Modifier.fillMaxWidth().height(165.dp).align(Alignment.Center))
         Column(
@@ -240,9 +239,9 @@ private fun DeviceHero(status: Aut212Status) {
         }
         Text(
             "VISUALIZACIÓN ILUSTRATIVA",
-            color = palette.textSecondary.copy(alpha = 0.7f),
-            fontSize = 7.sp,
-            letterSpacing = 1.2.sp,
+            color = palette.textSecondary,
+            fontSize = 9.sp,
+            letterSpacing = 1.0.sp,
             modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
         )
     }

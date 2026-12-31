@@ -62,7 +62,7 @@ internal fun HistoryScreen(sessions: List<BatterySession>) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SectionEyebrow("HISTORIAL")
                 Text(
-                    "Tu autonomía,\nen perspectiva.",
+                    "Lo que dura.\nCon evidencia.",
                     color = palette.textPrimary,
                     fontSize = 34.sp,
                     lineHeight = 37.sp,

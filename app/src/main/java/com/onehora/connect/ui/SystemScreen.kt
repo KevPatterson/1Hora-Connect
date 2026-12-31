@@ -53,7 +53,7 @@ internal fun SystemScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionEyebrow("SISTEMA")
             Text(
-                "Todo en\norden.",
+                "Estado del\nsistema.",
                 color = palette.textPrimary,
                 fontSize = 34.sp,
                 lineHeight = 37.sp,
@@ -63,8 +63,8 @@ internal fun SystemScreen(
             Text(
                 "Diagnóstico transparente de la conexión, la apariencia y las funciones verificadas.",
                 color = palette.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
         }
 

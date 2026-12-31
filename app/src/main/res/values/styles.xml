@@ -2,11 +2,11 @@
 <resources>
     <style name="Theme.OneHora" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#83A7FF</item>
+        <item name="android:colorAccent">#9BCDBB</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#070B14</item>
+        <item name="android:windowBackground">#111719</item>
     </style>
 </resources>
