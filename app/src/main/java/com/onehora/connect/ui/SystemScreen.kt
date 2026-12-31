@@ -19,8 +19,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,9 +52,11 @@ internal fun SystemScreen(
     gattInspection: GattInspectionState,
     onInspectGatt: () -> Unit,
     onCancelGatt: () -> Unit,
-    onCopyDiagnostics: () -> Unit
+    onCopyDiagnostics: () -> Unit,
+    onClearHistory: () -> Unit
 ) {
     val palette = LocalOneHoraPalette.current
+    var confirmClearHistory by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -181,18 +189,25 @@ internal fun SystemScreen(
             Hairline()
             DiagnosticRow("A2DP · audio", "Observado", true)
             Hairline()
-            val gattValue = when (gattInspection.phase) {
+                        val gattValue = when (gattInspection.phase) {
                 GattInspectionPhase.COMPLETE -> {
                     val services = gattInspection.services.size
                     val battery = gattInspection.batteryReadings.count { it.percent != null }
-                    if (battery > 0) "Inspeccionado: $services servicios, Battery Level leído" else "Inspeccionado: $services servicios (sin Battery Level estándar)"
+                    val info = gattInspection.deviceInfoReadings.count { !it.value.isNullOrBlank() }
+                    when {
+                        battery > 0 && info > 0 -> "Inspeccionado: $services servicios, bater?a e info le?das"
+                        battery > 0 -> "Inspeccionado: $services servicios, Battery Level le?do"
+                        info > 0 -> "Inspeccionado: $services servicios, info de dispositivo le?da"
+                        else -> "Inspeccionado: $services servicios (sin lectura est?ndar)"
+                    }
                 }
                 GattInspectionPhase.ERROR -> "No disponible en la prueba"
-                GattInspectionPhase.CANCELLED -> "Inspección cancelada"
-                GattInspectionPhase.IDLE -> "Sin inspección confirmada"
+                GattInspectionPhase.CANCELLED -> "Inspecci?n cancelada"
+                GattInspectionPhase.IDLE -> "Sin inspecci?n confirmada"
                 GattInspectionPhase.CONNECTING,
                 GattInspectionPhase.DISCOVERING,
-                GattInspectionPhase.READING_BATTERY -> "Inspeccionando..."
+                GattInspectionPhase.READING_BATTERY,
+                GattInspectionPhase.READING_DEVICE_INFO -> "Inspeccionando..."
             }
             val gattOk = gattInspection.phase == GattInspectionPhase.COMPLETE
             DiagnosticRow("BLE / GATT", gattValue, gattOk)
@@ -228,6 +243,24 @@ internal fun SystemScreen(
 
         PanelSurface {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionEyebrow("DATOS LOCALES")
+                Text("Historial de sesiones", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(
+                    "Puedes borrar las sesiones guardadas en este tel?fono. Esta acci?n no borra el emparejamiento Bluetooth ni afecta a los auriculares.",
+                    color = palette.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+                SecondaryButton(
+                    label = "Borrar historial local",
+                    onClick = { confirmClearHistory = true },
+                    enabled = sessionsCount > 0
+                )
+            }
+        }
+
+        PanelSurface {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Comparte un diagnóstico", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
                     "Copia los datos técnicos visibles de esta sesión. No incluye direcciones MAC ni registros privados del sistema.",
@@ -239,6 +272,40 @@ internal fun SystemScreen(
             }
         }
 
+
+        if (confirmClearHistory) {
+            AlertDialog(
+                onDismissRequest = { confirmClearHistory = false },
+                title = {
+                    Text(
+                        "?Borrar el historial local?",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                text = {
+                    Text(
+                        "Se eliminar?n las sesiones guardadas en este tel?fono. Esta acci?n no se puede deshacer. Si hay una sesi?n activa, primero debes finalizarla.",
+                        color = palette.textSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmClearHistory = false
+                        onClearHistory()
+                    }) {
+                        Text("Borrar historial", color = palette.danger, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmClearHistory = false }) {
+                        Text("Cancelar", color = palette.textSecondary)
+                    }
+                }
+            )
+        }
         Text(
             "1Hora Connect 0.1.0 · Documentación técnica en la carpeta docs del proyecto.",
             color = palette.textTertiary,
@@ -304,7 +371,8 @@ private fun GattInspectorPanel(
         GattInspectionPhase.COMPLETE -> palette.positive
         GattInspectionPhase.CONNECTING,
         GattInspectionPhase.DISCOVERING,
-        GattInspectionPhase.READING_BATTERY -> palette.accent
+        GattInspectionPhase.READING_BATTERY,
+        GattInspectionPhase.READING_DEVICE_INFO -> palette.accent
         GattInspectionPhase.ERROR -> palette.warning
         else -> palette.textSecondary
     }
@@ -327,11 +395,11 @@ private fun GattInspectorPanel(
             StatusPill(statusLabel, statusColor)
         }
         Text(
-            "Examina únicamente el AUT212 que Android ya identificó mediante HFP. No busca otros dispositivos, no solicita ubicación, no escribe características y no modifica el firmware.",
+            "Examina ?nicamente el AUT212 que Android ya identific? mediante HFP. No busca otros dispositivos, no solicita ubicaci?n, no escribe caracter?sticas y no modifica el firmware. Solo lee Battery Level y Device Information est?ndar si est?n disponibles.",
             color = palette.textSecondary,
             fontSize = 12.sp,
             lineHeight = 18.sp
-        )
+        )        )
         PrimaryButton(
             label = if (state.isRunning) "Inspección en curso…" else "Inspeccionar servicios BLE/GATT",
             onClick = onInspect,
@@ -388,6 +456,39 @@ private fun GattInspectorPanel(
             )
         }
 
+
+        if (state.deviceInfoReadings.isNotEmpty()) {
+            Hairline()
+            Text(
+                "INFORMACI?N DEL DISPOSITIVO (EST?NDAR)",
+                color = palette.accent,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                letterSpacing = 1.2.sp
+            )
+            state.deviceInfoReadings.forEach { reading ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "${reading.name}: ${reading.value ?: "sin valor legible"}",
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        "${reading.uuid} ? ${reading.detail}",
+                        color = palette.textSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+            Text(
+                "Estos campos provienen de Device Information Service (solo lectura). No son identificadores persistidos por la app.",
+                color = palette.textTertiary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+        }
         if (state.services.isNotEmpty()) {
             Hairline()
             Text(

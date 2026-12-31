@@ -99,6 +99,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val monitor = remember { Aut212BluetoothMonitor.shared(context.applicationContext) }
     val equalizer = remember { LocalEqualizer.get(context.applicationContext) }
     val gattInspector = remember { Aut212GattInspector(context.applicationContext) }
+    val earbudFinder = remember { com.onehora.connect.audio.EarbudFinder() }
 
     val status by monitor.status.collectAsStateWithLifecycle()
     val gattInspection by gattInspector.state.collectAsStateWithLifecycle()
@@ -106,6 +107,7 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
     val tracking by repository.tracking.collectAsStateWithLifecycle()
     val estimate by repository.estimation.collectAsStateWithLifecycle()
     val eqState by equalizer.state.collectAsStateWithLifecycle()
+    val finderPlaying by earbudFinder.isPlaying.collectAsStateWithLifecycle()
     val reduceMotion = LocalReduceMotion.current
 
     LaunchedEffect(status.isConnected, gattInspection.isRunning) {
@@ -113,9 +115,17 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
             gattInspector.cancel()
         }
     }
+    LaunchedEffect(status.isConnected, finderPlaying) {
+        if (!status.isConnected && finderPlaying) {
+            earbudFinder.stop()
+        }
+    }
 
     DisposableEffect(gattInspector) {
         onDispose { gattInspector.close() }
+    }
+    DisposableEffect(earbudFinder) {
+        onDispose { earbudFinder.stop() }
     }
 
     var section by remember { mutableStateOf(AppSection.DEVICE) }
@@ -359,6 +369,18 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                             else "No se pudo eliminar el preset"
                                         )
                                     }
+                                },
+                                isFinderPlaying = finderPlaying,
+                                onToggleFinder = {
+                                    if (finderPlaying) {
+                                        earbudFinder.stop()
+                                        showToast("B?squeda de auriculares detenida")
+                                    } else {
+                                        val started = earbudFinder.start()
+                                        if (!started) {
+                                            showToast("No se pudo iniciar el tono de b?squeda")
+                                        }
+                                    }
                                 }
                             )
                             AppSection.HISTORY -> HistoryScreen(sessions = sessions)
@@ -393,9 +415,16 @@ private fun OneHoraApp(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> U
                                         sessionsCount = sessions.size,
                                         gattInspection = gattInspection
                                     )
-                                    showToast("Diagnóstico copiado")
-                                }
-                            )
+                                    showToast("Diagn?stico copiado")
+                                },
+                                onClearHistory = {
+                                    val cleared = repository.clearHistory()
+                                    if (cleared) {
+                                        showToast("Historial local borrado")
+                                    } else {
+                                        showToast("Finaliza la sesi?n activa antes de borrar el historial")
+                                    }
+                                }                            )
                         }
                     }
                 }
@@ -444,12 +473,20 @@ private fun copyDiagnostics(
         com.onehora.connect.bluetooth.GattInspectionPhase.IDLE -> "No examinado"
         com.onehora.connect.bluetooth.GattInspectionPhase.CONNECTING -> "Conectando"
         com.onehora.connect.bluetooth.GattInspectionPhase.DISCOVERING -> "Descubriendo servicios"
-        com.onehora.connect.bluetooth.GattInspectionPhase.READING_BATTERY -> "Leyendo Battery Level estándar"
+        com.onehora.connect.bluetooth.GattInspectionPhase.READING_BATTERY -> "Leyendo Battery Level est?ndar"
+        com.onehora.connect.bluetooth.GattInspectionPhase.READING_DEVICE_INFO -> "Leyendo informaci?n est?ndar del dispositivo"
         com.onehora.connect.bluetooth.GattInspectionPhase.COMPLETE ->
-            "Completado: ${gattInspection.services.size} servicios, ${gattInspection.batteryReadings.count { it.percent != null }} lecturas de batería válidas"
+            "Completado: ${gattInspection.services.size} servicios, ${gattInspection.batteryReadings.count { it.percent != null }} lecturas de bater?a v?lidas, ${gattInspection.deviceInfoReadings.count { !it.value.isNullOrBlank() }} campos de informaci?n"
         com.onehora.connect.bluetooth.GattInspectionPhase.ERROR -> "Error: ${gattInspection.message}"
         com.onehora.connect.bluetooth.GattInspectionPhase.CANCELLED -> "Cancelado"
     }
+    val batteryGATT = gattInspection.batteryReadings.joinToString(separator = "; ") { reading ->
+        "servicio #${reading.serviceNumber}=${reading.percent?.let { "$it%" } ?: "sin valor v?lido"}"
+    }.ifBlank { "Sin lecturas Battery Level" }
+    val deviceInfoGATT = gattInspection.deviceInfoReadings.joinToString(separator = "; ") { reading ->
+        "${reading.name} (${reading.uuid})=${reading.value ?: reading.detail}"
+    }.ifBlank { "Sin informaci?n est?ndar del dispositivo" }
+
     val gattDetails = if (gattInspection.services.isEmpty()) {
         "Sin lista de servicios disponible."
     } else {
@@ -476,6 +513,7 @@ private fun copyDiagnostics(
         Sesiones guardadas: $sessionsCount
         Inspección BLE/GATT: $gattSummary
         Battery Level GATT: $batteryGATT
+        Informaci?n del dispositivo GATT: $deviceInfoGATT
         Servicios GATT:
         $gattDetails
         Privacidad: sin direcciones MAC, sin identificadores Bluetooth persistidos, sin captura HCI adjunta

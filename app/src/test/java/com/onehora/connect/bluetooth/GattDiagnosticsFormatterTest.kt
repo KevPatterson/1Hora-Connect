@@ -30,6 +30,18 @@ class GattDiagnosticsFormatterTest {
     }
 
     @Test
+    fun identifiesDeviceInformationServiceAndStandardCharacteristics() {
+        val dis = UUID.fromString(GattDiagnosticsFormatter.DEVICE_INFORMATION_SERVICE_UUID)
+        val manufacturer = UUID.fromString("00002a29-0000-1000-8000-00805f9b34fb")
+
+        assertEquals("Device Information Service", GattDiagnosticsFormatter.serviceName(dis))
+        assertEquals("Manufacturer Name", GattDiagnosticsFormatter.characteristicName(manufacturer))
+        assertTrue(GattDiagnosticsFormatter.isDeviceInformationService(dis))
+        assertTrue(GattDiagnosticsFormatter.isReadableDeviceInformationCharacteristic(manufacturer, 0x02))
+        assertFalse(GattDiagnosticsFormatter.isReadableDeviceInformationCharacteristic(manufacturer, 0x10))
+    }
+
+    @Test
     fun describesReadableAndNotifiableProperties() {
         val labels = GattDiagnosticsFormatter.propertyLabels(0x02 or 0x10)
         assertTrue(labels.contains("LECTURA"))
@@ -47,12 +59,28 @@ class GattDiagnosticsFormatterTest {
     }
 
     @Test
-    fun mapsCommonGattStatusesToHonestMessages() {
-        val timeout = GattDiagnosticsFormatter.gattStatusMessage(0x93, "La conexión BLE terminó")
-        assertTrue(timeout.contains("0x93"))
-        assertTrue(timeout.contains("La conexión BLE terminó"))
+    fun parsesDeviceInformationUtf8Strings() {
+        val model = UUID.fromString("00002a24-0000-1000-8000-00805f9b34fb")
+        assertEquals("AUT212", GattDiagnosticsFormatter.parseDeviceInformationValue(model, "AUT212\u0000".toByteArray(Charsets.UTF_8)))
+        assertNull(GattDiagnosticsFormatter.parseDeviceInformationValue(model, byteArrayOf()))
+    }
 
-        val generic = GattDiagnosticsFormatter.gattStatusMessage(0x01, "La conexión BLE terminó")
+    @Test
+    fun parsesPnpIdWithoutExposingRawBytes() {
+        val pnp = UUID.fromString("00002a50-0000-1000-8000-00805f9b34fb")
+        val value = byteArrayOf(0x02, 0x5E, 0x04, 0x01, 0x00, 0x02, 0x00)
+        val parsed = GattDiagnosticsFormatter.parseDeviceInformationValue(pnp, value)
+        assertTrue(parsed?.contains("USB IF") == true)
+        assertTrue(parsed?.contains("0x45E") == true)
+    }
+
+    @Test
+    fun mapsCommonGattStatusesToHonestMessages() {
+        val timeout = GattDiagnosticsFormatter.gattStatusMessage(0x93, "La conexi?n BLE termin?")
+        assertTrue(timeout.contains("0x93"))
+        assertTrue(timeout.contains("La conexi?n BLE termin?"))
+
+        val generic = GattDiagnosticsFormatter.gattStatusMessage(0x01, "La conexi?n BLE termin?")
         assertTrue(generic.contains("0x1"))
     }
 }

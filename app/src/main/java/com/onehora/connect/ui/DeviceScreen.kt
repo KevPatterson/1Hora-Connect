@@ -63,12 +63,15 @@ internal fun DeviceScreen(
     onRequestNotification: () -> Unit,
     onToggleTracking: () -> Unit,
     onStartSession: (EarbudMode) -> Unit,
-    onEndSession: () -> Unit
+    onEndSession: () -> Unit,
+    isFinderPlaying: Boolean,
+    onToggleFinder: () -> Unit
 ) {
     val palette = LocalOneHoraPalette.current
     var selectedModeName by rememberSaveable { mutableStateOf(EarbudMode.BOTH.name) }
     val selectedMode = runCatching { EarbudMode.valueOf(selectedModeName) }.getOrDefault(EarbudMode.BOTH)
     var confirmEndSession by remember { mutableStateOf(false) }
+    var confirmFinder by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -116,6 +119,38 @@ internal fun DeviceScreen(
         )
 
         ConnectionCard(status = status)
+
+        PanelSurface {
+            SectionEyebrow("BUSCAR AURICULARES")
+            Text(
+                "Emitir tono de b?squeda",
+                color = palette.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp
+            )
+            Text(
+                "Reproduce un tono desde el tel?fono por la salida de audio activa. Si los AUT212 est?n conectados como salida, el tono se oir? en ellos. No usa protocolo propietario ni escribe en el auricular.",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
+            if (isFinderPlaying) {
+                PrimaryButton("Detener tono", onToggleFinder)
+            } else {
+                SecondaryButton(
+                    label = "Iniciar tono de b?squeda",
+                    onClick = { confirmFinder = true },
+                    enabled = status.isConnected
+                )
+            }
+            if (!status.isConnected) {
+                Text(
+                    "Conecta los AUT212 para usar esta funci?n.",
+                    color = palette.textTertiary,
+                    fontSize = 12.sp
+                )
+            }
+        }
 
         PanelSurface {
             Row(
@@ -169,6 +204,40 @@ internal fun DeviceScreen(
             )
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+    if (confirmFinder) {
+        AlertDialog(
+            onDismissRequest = { confirmFinder = false },
+            title = {
+                Text(
+                    "?Reproducir tono de b?squeda?",
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            text = {
+                Text(
+                    "El tel?fono emitir? un tono por la salida de audio activa. Baja el volumen si llevas los auriculares puestos. Esta funci?n no localiza el estuche y no usa GPS.",
+                    color = palette.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFinder = false
+                    onToggleFinder()
+                }) {
+                    Text("Reproducir", color = palette.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFinder = false }) {
+                    Text("Cancelar", color = palette.textSecondary)
+                }
+            }
+        )
     }
 
     if (confirmEndSession) {

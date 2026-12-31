@@ -59,6 +59,8 @@ class BatteryRepository private constructor(context: Context) {
     fun endSession(nowMillis: Long = System.currentTimeMillis()): BatterySession? =
         ledger.endActiveSession(nowMillis)
 
+    fun clearHistory(): Boolean = ledger.clearHistory()
+
     @Synchronized
     fun markInterruption(kind: InterruptionKind, nowMillis: Long = System.currentTimeMillis()) {
         ledger.markInterruption(kind, nowMillis)

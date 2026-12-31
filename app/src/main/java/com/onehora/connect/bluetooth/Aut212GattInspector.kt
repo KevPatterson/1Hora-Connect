@@ -28,6 +28,7 @@ enum class GattInspectionPhase {
     CONNECTING,
     DISCOVERING,
     READING_BATTERY,
+    READING_DEVICE_INFO,
     COMPLETE,
     ERROR,
     CANCELLED
@@ -56,12 +57,14 @@ data class GattInspectionState(
     val message: String = "Todavía no se han examinado los servicios BLE/GATT.",
     val services: List<GattServiceSnapshot> = emptyList(),
     val batteryReadings: List<GattBatteryReading> = emptyList(),
+    val deviceInfoReadings: List<GattDeviceInfoReading> = emptyList(),
     val completedAtMillis: Long? = null
 ) {
     val isRunning: Boolean
         get() = phase == GattInspectionPhase.CONNECTING ||
             phase == GattInspectionPhase.DISCOVERING ||
-            phase == GattInspectionPhase.READING_BATTERY
+            phase == GattInspectionPhase.READING_BATTERY ||
+            phase == GattInspectionPhase.READING_DEVICE_INFO
 }
 
 /**
@@ -89,8 +92,19 @@ class Aut212GattInspector(context: Context) {
     private var batteryCandidates: List<BatteryCandidate> = emptyList()
     private var batteryReadIndex = 0
     private val batteryResults = mutableListOf<GattBatteryReading>()
+    private var deviceInfoCandidates: List<DeviceInfoCandidate> = emptyList()
+    private var deviceInfoReadIndex = 0
+    private val deviceInfoResults = mutableListOf<GattDeviceInfoReading>()
 
     private data class BatteryCandidate(
+        val serviceNumber: Int,
+        val serviceUuid: UUID,
+        val characteristicUuid: UUID,
+        val instanceId: Int,
+        val characteristic: BluetoothGattCharacteristic
+    )
+
+    private data class DeviceInfoCandidate(
         val serviceNumber: Int,
         val serviceUuid: UUID,
         val characteristicUuid: UUID,
@@ -120,6 +134,9 @@ class Aut212GattInspector(context: Context) {
             batteryCandidates = emptyList()
             batteryReadIndex = 0
             batteryResults.clear()
+            deviceInfoCandidates = emptyList()
+            deviceInfoReadIndex = 0
+            deviceInfoResults.clear()
             mutableState.value = GattInspectionState(
                 phase = GattInspectionPhase.CONNECTING,
                 message = "Conectando temporalmente al servicio BLE del AUT212…"
@@ -254,19 +271,11 @@ class Aut212GattInspector(context: Context) {
                 )
             }
 
-            val candidates = discovered.flatMapIndexed { serviceIndex, service ->
-                if (service.uuid.toString().equals(
-                        GattDiagnosticsFormatter.BATTERY_SERVICE_UUID,
-                        ignoreCase = true
-                    )
-                ) {
+            val battery = discovered.flatMapIndexed { serviceIndex, service ->
+                if (GattDiagnosticsFormatter.isBatteryService(service.uuid)) {
                     service.characteristics.mapNotNull { characteristic ->
-                        val isBatteryLevel = characteristic.uuid.toString().equals(
-                            GattDiagnosticsFormatter.BATTERY_LEVEL_UUID,
-                            ignoreCase = true
-                        )
-                        val readable = characteristic.properties and
-                            BluetoothGattCharacteristic.PROPERTY_READ != 0
+                        val isBatteryLevel = GattDiagnosticsFormatter.isBatteryLevelCharacteristic(characteristic.uuid)
+                        val readable = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0
                         if (isBatteryLevel && readable) {
                             BatteryCandidate(
                                 serviceNumber = serviceIndex + 1,
@@ -284,27 +293,59 @@ class Aut212GattInspector(context: Context) {
                 }
             }
 
+            val deviceInfo = discovered.flatMapIndexed { serviceIndex, service ->
+                if (GattDiagnosticsFormatter.isDeviceInformationService(service.uuid)) {
+                    service.characteristics.mapNotNull { characteristic ->
+                        if (GattDiagnosticsFormatter.isReadableDeviceInformationCharacteristic(
+                                characteristic.uuid,
+                                characteristic.properties
+                            )
+                        ) {
+                            DeviceInfoCandidate(
+                                serviceNumber = serviceIndex + 1,
+                                serviceUuid = service.uuid,
+                                characteristicUuid = characteristic.uuid,
+                                instanceId = service.instanceId,
+                                characteristic = characteristic
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+            }
+
             synchronized(lock) {
                 if (generation != runId) return
-                batteryCandidates = candidates
+                batteryCandidates = battery
                 batteryReadIndex = 0
+                deviceInfoCandidates = deviceInfo
+                deviceInfoReadIndex = 0
+                val nextPhase = when {
+                    battery.isNotEmpty() -> GattInspectionPhase.READING_BATTERY
+                    deviceInfo.isNotEmpty() -> GattInspectionPhase.READING_DEVICE_INFO
+                    else -> GattInspectionPhase.COMPLETE
+                }
                 mutableState.value = mutableState.value.copy(
-                    phase = if (candidates.isEmpty()) {
-                        GattInspectionPhase.COMPLETE
-                    } else {
-                        GattInspectionPhase.READING_BATTERY
-                    },
+                    phase = nextPhase,
                     message = when {
-                        discovered.isEmpty() -> "La conexión BLE se abrió, pero no se anunciaron servicios GATT."
-                        candidates.isEmpty() -> "Se encontraron ${discovered.size} servicios. No hay una característica Battery Level estándar de solo lectura."
-                        else -> "Se encontraron ${discovered.size} servicios. Leyendo únicamente Battery Level estándar…"
+                        discovered.isEmpty() -> "La conexi?n BLE se abri?, pero no se anunciaron servicios GATT."
+                        battery.isNotEmpty() -> "Se encontraron ${discovered.size} servicios. Leyendo Battery Level est?ndar?"
+                        deviceInfo.isNotEmpty() -> "Se encontraron ${discovered.size} servicios. Leyendo informaci?n est?ndar del dispositivo?"
+                        else -> "Se encontraron ${discovered.size} servicios. No hay caracter?sticas est?ndar de bater?a o informaci?n de dispositivo legibles."
                     },
                     services = snapshots,
-                    completedAtMillis = if (candidates.isEmpty()) System.currentTimeMillis() else null
+                    completedAtMillis = if (nextPhase == GattInspectionPhase.COMPLETE) System.currentTimeMillis() else null
                 )
-                if (candidates.isEmpty()) finishLocked(runId)
+                if (nextPhase == GattInspectionPhase.COMPLETE) finishLocked(runId)
             }
-            if (candidates.isNotEmpty()) readNextBatteryCandidate(runId, gatt)
+            when {
+                battery.isNotEmpty() -> readNextBatteryCandidate(runId, gatt)
+                deviceInfo.isNotEmpty() -> readNextDeviceInfoCandidate(runId, gatt)
+                else -> Unit
+            }
         }
 
         @Suppress("DEPRECATION")
@@ -336,7 +377,7 @@ class Aut212GattInspector(context: Context) {
             batteryCandidates.getOrNull(batteryReadIndex)
         }
         if (candidate == null) {
-            synchronized(lock) { finishLocked(runId) }
+            startDeviceInfoReads(runId, gatt)
             return
         }
 
@@ -348,11 +389,60 @@ class Aut212GattInspector(context: Context) {
                 batteryResults += GattBatteryReading(
                     serviceNumber = candidate.serviceNumber,
                     percent = null,
-                    detail = "Android no pudo iniciar la lectura estándar."
+                    detail = "Android no pudo iniciar la lectura est?ndar."
                 )
                 batteryReadIndex++
             }
             readNextBatteryCandidate(runId, gatt)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startDeviceInfoReads(runId: Int, gatt: BluetoothGatt) {
+        if (!isCurrent(runId)) return
+        val hasDeviceInfo = synchronized(lock) {
+            deviceInfoCandidates.isNotEmpty() && deviceInfoReadIndex < deviceInfoCandidates.size
+        }
+        if (!hasDeviceInfo) {
+            synchronized(lock) { finishLocked(runId) }
+            return
+        }
+        synchronized(lock) {
+            if (generation != runId) return
+            mutableState.value = mutableState.value.copy(
+                phase = GattInspectionPhase.READING_DEVICE_INFO,
+                message = "Leyendo informaci?n est?ndar del dispositivo?"
+            )
+        }
+        readNextDeviceInfoCandidate(runId, gatt)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun readNextDeviceInfoCandidate(runId: Int, gatt: BluetoothGatt) {
+        if (!isCurrent(runId)) return
+        val candidate = synchronized(lock) {
+            deviceInfoCandidates.getOrNull(deviceInfoReadIndex)
+        }
+        if (candidate == null) {
+            synchronized(lock) { finishLocked(runId) }
+            return
+        }
+
+        val started = runCatching { gatt.readCharacteristic(candidate.characteristic) }
+            .getOrDefault(false)
+        if (!started) {
+            synchronized(lock) {
+                if (generation != runId) return
+                deviceInfoResults += GattDeviceInfoReading(
+                    serviceNumber = candidate.serviceNumber,
+                    name = GattDiagnosticsFormatter.characteristicName(candidate.characteristicUuid),
+                    uuid = GattDiagnosticsFormatter.uuidLabel(candidate.characteristicUuid),
+                    value = null,
+                    detail = "Android no pudo iniciar la lectura est?ndar."
+                )
+                deviceInfoReadIndex++
+            }
+            readNextDeviceInfoCandidate(runId, gatt)
         }
     }
 
@@ -364,34 +454,67 @@ class Aut212GattInspector(context: Context) {
         status: Int
     ) {
         if (!isCurrent(runId)) return
-        val candidate = synchronized(lock) {
-            batteryCandidates.getOrNull(batteryReadIndex)
-        } ?: return
 
-        if (characteristic.uuid != candidate.characteristicUuid ||
-            characteristic.service.uuid != candidate.serviceUuid ||
-            characteristic.service.instanceId != candidate.instanceId
-        ) return
-
-        synchronized(lock) {
-            if (generation != runId) return
-            val percent = if (status == BluetoothGatt.GATT_SUCCESS) {
-                GattDiagnosticsFormatter.parseBatteryLevel(value)
-            } else {
-                null
+        val batteryCandidate = synchronized(lock) { batteryCandidates.getOrNull(batteryReadIndex) }
+        if (batteryCandidate != null &&
+            characteristic.uuid == batteryCandidate.characteristicUuid &&
+            characteristic.service.uuid == batteryCandidate.serviceUuid &&
+            characteristic.service.instanceId == batteryCandidate.instanceId
+        ) {
+            synchronized(lock) {
+                if (generation != runId) return
+                val percent = if (status == BluetoothGatt.GATT_SUCCESS) {
+                    GattDiagnosticsFormatter.parseBatteryLevel(value)
+                } else {
+                    null
+                }
+                val detail = when {
+                    status != BluetoothGatt.GATT_SUCCESS ->
+                        "La lectura GATT fue rechazada (estado 0x${status.toString(16).uppercase()})."
+                    percent == null ->
+                        "El valor recibido no cumple el formato est?ndar Battery Level (0-100)."
+                    else ->
+                        "Battery Level est?ndar le?do. El componente f?sico no est? identificado."
+                }
+                batteryResults += GattBatteryReading(batteryCandidate.serviceNumber, percent, detail)
+                batteryReadIndex++
             }
-            val detail = when {
-                status != BluetoothGatt.GATT_SUCCESS ->
-                    "La lectura GATT fue rechazada (estado 0x${status.toString(16).uppercase()})."
-                percent == null ->
-                    "El valor recibido no cumple el formato estándar Battery Level (0–100)."
-                else ->
-                    "Battery Level estándar leído. El componente físico no está identificado."
-            }
-            batteryResults += GattBatteryReading(candidate.serviceNumber, percent, detail)
-            batteryReadIndex++
+            readNextBatteryCandidate(runId, gatt)
+            return
         }
-        readNextBatteryCandidate(runId, gatt)
+
+        val deviceCandidate = synchronized(lock) { deviceInfoCandidates.getOrNull(deviceInfoReadIndex) }
+        if (deviceCandidate != null &&
+            characteristic.uuid == deviceCandidate.characteristicUuid &&
+            characteristic.service.uuid == deviceCandidate.serviceUuid &&
+            characteristic.service.instanceId == deviceCandidate.instanceId
+        ) {
+            synchronized(lock) {
+                if (generation != runId) return
+                val parsed = if (status == BluetoothGatt.GATT_SUCCESS) {
+                    GattDiagnosticsFormatter.parseDeviceInformationValue(characteristic.uuid, value)
+                } else {
+                    null
+                }
+                val detail = when {
+                    status != BluetoothGatt.GATT_SUCCESS ->
+                        "La lectura GATT fue rechazada (estado 0x${status.toString(16).uppercase()})."
+                    parsed == null ->
+                        "La caracter?stica respondi?, pero el valor no tuvo un formato legible."
+                    else ->
+                        "Valor est?ndar le?do correctamente."
+                }
+                deviceInfoResults += GattDeviceInfoReading(
+                    serviceNumber = deviceCandidate.serviceNumber,
+                    name = GattDiagnosticsFormatter.characteristicName(characteristic.uuid),
+                    uuid = GattDiagnosticsFormatter.uuidLabel(characteristic.uuid),
+                    value = parsed,
+                    detail = detail
+                )
+                deviceInfoReadIndex++
+            }
+            readNextDeviceInfoCandidate(runId, gatt)
+        }
     }
 
     private fun isCurrent(runId: Int): Boolean = synchronized(lock) {
@@ -407,6 +530,7 @@ class Aut212GattInspector(context: Context) {
                 phase = GattInspectionPhase.ERROR,
                 message = message,
                 batteryReadings = batteryResults.toList(),
+                deviceInfoReadings = deviceInfoResults.toList(),
                 completedAtMillis = System.currentTimeMillis()
             )
             releaseGattLocked()
@@ -418,21 +542,32 @@ class Aut212GattInspector(context: Context) {
         timeoutJob?.cancel()
         timeoutJob = null
         val readings = batteryResults.toList()
-        val readable = readings.count { it.percent != null }
+        val deviceInfo = deviceInfoResults.toList()
+        val readableBattery = readings.count { it.percent != null }
+        val readableInfo = deviceInfo.count { !it.value.isNullOrBlank() }
         val message = when {
             mutableState.value.services.isEmpty() ->
-                "La conexión GATT no expuso servicios en esta sesión."
-            readings.isEmpty() ->
-                "Inspección completada. No se encontró una lectura estándar de batería."
-            readable > 0 ->
-                "Inspección completada. Se leyó Battery Level; no se atribuye a izquierda, derecha o estuche."
+                "La conexi?n GATT no expuso servicios en esta sesi?n."
+            readableBattery > 0 && readableInfo > 0 ->
+                "Inspecci?n completada. Se ley? Battery Level y $readableInfo dato(s) est?ndar del dispositivo."
+            readableBattery > 0 ->
+                "Inspecci?n completada. Se ley? Battery Level; no se atribuye a izquierda, derecha o estuche."
+            readings.isNotEmpty() && readableInfo > 0 ->
+                "Se encontr? Battery Service sin lectura v?lida, pero se ley? informaci?n est?ndar del dispositivo."
+            readings.isNotEmpty() ->
+                "Se encontr? Battery Service, pero Android no pudo leer Battery Level."
+            readableInfo > 0 ->
+                "Inspecci?n completada. No se encontr? Battery Level est?ndar, pero se ley? informaci?n est?ndar del dispositivo."
+            deviceInfo.isNotEmpty() ->
+                "Se encontr? Device Information, pero Android no pudo leer sus valores est?ndar."
             else ->
-                "Se encontró Battery Service, pero Android no pudo leer Battery Level."
+                "Inspecci?n completada. No se encontraron caracter?sticas est?ndar de bater?a o informaci?n de dispositivo legibles."
         }
         mutableState.value = mutableState.value.copy(
             phase = GattInspectionPhase.COMPLETE,
             message = message,
             batteryReadings = readings,
+            deviceInfoReadings = deviceInfo,
             completedAtMillis = System.currentTimeMillis()
         )
         releaseGattLocked()

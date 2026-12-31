@@ -228,4 +228,36 @@ class BatterySessionLedgerTest {
         assertEquals(1, trend.completedSessions)
         assertEquals(Confidence.INSUFFICIENT, trend.confidence)
     }
+
+    @Test
+    fun clearHistoryRemovesStoredSessionsWhenNoActiveSessionExists() {
+        val persistence = EncodedPersistence()
+        val base = 1_700_000_000_000L
+        val first = ledger(persistence)
+        first.startSession(EarbudMode.BOTH, 100, base)
+        first.recordReading(80, base + 2 * hour)
+        first.endActiveSession(base + 2 * hour)
+        assertEquals(1, first.sessions.value.size)
+
+        val cleared = first.clearHistory()
+        assertTrue(cleared)
+        assertTrue(first.sessions.value.isEmpty())
+
+        val restored = ledger(persistence)
+        assertTrue(restored.sessions.value.isEmpty())
+    }
+
+    @Test
+    fun clearHistoryRefusesWhenThereIsAnActiveSession() {
+        val persistence = EncodedPersistence()
+        val base = 1_700_000_000_000L
+        val current = ledger(persistence)
+        current.startSession(EarbudMode.BOTH, 100, base)
+
+        val cleared = current.clearHistory()
+
+        assertFalse(cleared)
+        assertEquals(1, current.sessions.value.size)
+        assertNotNull(current.activeSession())
+    }
 }
