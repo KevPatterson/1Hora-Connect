@@ -224,7 +224,7 @@ private fun DeviceHero(status: Aut212Status) {
             }
         }
         Image(
-            painter = painterResource(R.drawable.aut212_product),
+            painter = painterResource(R.drawable.aut212_product_alt),
             contentDescription = "Fotografía real de los auriculares 1Hora AUT212",
             contentScale = ContentScale.Fit,
             modifier = Modifier
