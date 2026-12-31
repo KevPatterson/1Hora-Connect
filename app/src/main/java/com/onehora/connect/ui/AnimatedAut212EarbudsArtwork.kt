@@ -158,8 +158,10 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
 
         val leftRotation = -5f
         val rightRotation = 5f
-        val leftBounds = rotatedHalfBounds(leftSize.width, leftSize.height, leftRotation)
-        val rightBounds = rotatedHalfBounds(rightSize.width, rightSize.height, rightRotation)
+        // Reservamos el peor caso de la coreografía (20°) para que tampoco se recorte
+        // ningún píxel durante la entrada, cuando la imagen aún está rotada.
+        val leftBounds = rotatedHalfBounds(leftSize.width, leftSize.height, 20f)
+        val rightBounds = rotatedHalfBounds(rightSize.width, rightSize.height, 20f)
 
         // Los centros se calculan con la extensión real tras rotar cada imagen.
         // Así el auricular derecho nunca queda cortado por el límite del Canvas.
