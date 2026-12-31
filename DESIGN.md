@@ -148,6 +148,10 @@ Movimiento funcional, breve y cancelable:
 - Sin pulso infinito, partículas, parallax constante, rebotes ni ondas decorativas.
 - Una lectura nueva puede cambiar suavemente, sin contar desde cero.
 
+### Hero de producto animado
+
+La pantalla Dispositivo muestra los dos AUT212 negros como fotografías separadas, sin estuche. La entrada es una única secuencia breve de desplazamiento, rotación y asentamiento; debe finalizar en reposo, respetar Reduce Motion y no bloquear las acciones de la pantalla. La implementación y los límites de la fotografía están documentados en `docs/ANIMATED-AUT212-HERO.md`.
+
 ## 10. Android nativo y accesibilidad
 
 Material 3 gobierna estructura, navegación, controles y comportamiento. La identidad se expresa mediante roles de tema, tipografía, formas y motion. Apple Design Skill se utiliza para elevar el criterio de revisión y craft; no se copian convenciones iOS.
