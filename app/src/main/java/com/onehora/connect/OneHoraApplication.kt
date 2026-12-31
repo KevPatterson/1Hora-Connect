@@ -24,10 +24,7 @@ class OneHoraApplication : Application() {
                     is Aut212Event.BatteryReading ->
                         repository.recordBattery(event.percent, event.timestampMillis)
                     Aut212Event.DeviceDisconnected ->
-                        repository.markInterruption(
-                            InterruptionKind.DEVICE_DISCONNECTED,
-                            System.currentTimeMillis()
-                        )
+                        repository.onDeviceDisconnected(System.currentTimeMillis())
                 }
             }
         }
