@@ -76,11 +76,11 @@ internal fun AnimatedAut212EarbudsArtwork(modifier: Modifier = Modifier) {
         )
 
         val budWidth = size.width * 0.39f
-        val budHeight = size.height * 0.78f
+        val budHeight = budWidth * 0.84f
         val leftFinalX = size.width * 0.095f
         val rightFinalX = size.width * 0.515f
-        val leftFinalY = size.height * 0.105f
-        val rightFinalY = size.height * 0.13f
+        val leftFinalY = size.height * 0.12f
+        val rightFinalY = size.height * 0.15f
 
         fun drawBud(
             source: IntOffset,
