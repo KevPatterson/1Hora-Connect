@@ -216,21 +216,6 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
         }
 
         PanelSurface {
-            if (state.mode == MindMode.ADHD_FOCUS) {
-                SectionEyebrow("INTENSIDAD DE MODULACIÓN")
-                Text(
-                    "Modulación experimental y opcional del nivel de ruido. No equivale a estimulación cerebral ni a tratamiento del TDAH.",
-                    color = palette.textSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
-                )
-                Slider(
-                    value = state.intensity,
-                    onValueChange = engine::setIntensity,
-                    enabled = !state.isPlaying && !state.isPaused,
-                    valueRange = 0f..0.18f
-                )
-            }
             SectionEyebrow("VOLUMEN")
             Slider(value = state.volume, onValueChange = engine::setVolume, valueRange = 0.05f..0.7f)
             Text(
@@ -282,7 +267,6 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                                 selected,
                                 state.noiseColor,
                                 state.durationMinutes,
-                                state.intensity,
                                 state.volume
                             )
                         }
@@ -300,7 +284,7 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
         PanelSurface {
             SectionEyebrow("BASE CIENTÍFICA Y LÍMITES")
             Text(
-                "El ruido blanco y el rosa muestran un efecto pequeño en tareas de atención en estudios con jóvenes con TDAH o síntomas elevados. No es una prueba de tratamiento ni permite predecir qué color te ayudará a ti.",
+                "El ruido blanco y el rosa muestran un efecto pequeño en tareas de atención en estudios con jóvenes con TDAH o síntomas elevados. No se ha demostrado que aplicar una modulación de 16 Hz al ruido generado por esta app produzca ese efecto.",
                 color = palette.textSecondary,
                 fontSize = 11.sp,
                 lineHeight = 17.sp
