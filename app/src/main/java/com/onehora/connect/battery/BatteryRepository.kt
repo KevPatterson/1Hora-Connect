@@ -59,6 +59,13 @@ class BatteryRepository private constructor(context: Context) {
         ledger.markInterruption(kind, nowMillis)
     }
 
+    @Synchronized
+    fun onDeviceDisconnected(nowMillis: Long = System.currentTimeMillis()) {
+        ledger.markInterruption(InterruptionKind.DEVICE_DISCONNECTED, nowMillis)
+        tracker.clearObservationWindow()
+        _estimation.value = tracker.estimate(nowMillis)
+    }
+
     fun setTrackingRunning(running: Boolean) {
         _tracking.value = _tracking.value.copy(running = running)
     }
