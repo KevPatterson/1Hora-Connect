@@ -213,6 +213,9 @@ internal fun MindAudioScreen(engine: MindAudioEngine) {
                 }
             }
             Text("∞ reproduce hasta que detengas la sesión.", color = palette.textSecondary, fontSize = 11.sp)
+            if (state.mode == MindMode.SLEEP && state.durationMinutes > 0) {
+                Text("El volumen baja gradualmente durante el último minuto para cerrar la sesión con suavidad.", color = palette.textTertiary, fontSize = 10.sp, lineHeight = 14.sp)
+            }
         }
 
         PanelSurface {
