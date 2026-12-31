@@ -18,8 +18,8 @@ Operate + intentional listening. The user can check device state and perform dev
 - No verified charging-case telemetry.
 - No verified BLE/GATT service or proprietary write protocol for EQ, ANC, gaming mode, gesture remapping, or OTA.
 - The Android equalizer is local to the phone audio session and must not be described as an earbud DSP control.
-- Mind Audio generates white, pink, brown, blue, violet, approximate grey and app-defined green noise locally. Its spectral profiles are not clinical treatments; evidence for ADHD attention is limited mainly to small white/pink noise effects in younger samples.
-- The grey and green profiles are explicitly approximate / app-defined, not universal acoustic standards. The volume control is not an SPL meter.
+- Mind Audio generates white, pink, brown, blue, violet, approximate grey and app-defined green noise locally. It stores a separate color preference for each objective and fades sleep sessions during their final minute. Its spectral profiles are not clinical treatments; evidence for ADHD attention is limited mainly to small white/pink noise effects in younger samples. The app does not apply 16 Hz modulation to noise because the relevant music-modulation study does not validate that transfer.
+- The grey and green profiles are explicitly approximate / app-defined, not universal acoustic standards. The volume control is not an SPL meter. Actual field recordings are not yet bundled; the current player generates noise locally. Candidate CC0 recordings and the required ingestion workflow are documented in docs/MIND-AUDIO-ASSET-LIBRARY.md.
 - Do not invent measurements, protocol support, or capabilities.
 - Local data only; no cloud sync and no Internet permission.
 
