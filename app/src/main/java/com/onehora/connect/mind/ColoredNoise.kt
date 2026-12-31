@@ -73,8 +73,8 @@ internal class ColoredNoiseGenerator(
     private var pink4 = 0.0
     private var pink5 = 0.0
     private var brown = 0.0
-    private var previousWhite = 0.0
-    private var previousDifference = 0.0
+    private val blueFilter = FractionalDifferentiator(order = 0.5, taps = 96, gain = 0.28)
+    private val violetFilter = FractionalDifferentiator(order = 1.0, taps = 2, gain = 0.22)
 
     private val greenFilter = Biquad.bandPass(sampleRate.toDouble(), 500.0, 0.9)
     private val grayLowShelf = Biquad.lowShelf(sampleRate.toDouble(), 160.0, 5.0)
@@ -114,7 +114,7 @@ internal class ColoredNoiseGenerator(
         pink3 = 0.86650 * pink3 + white * 0.3104856
         pink4 = 0.55000 * pink4 + white * 0.5329522
         pink5 = -0.7616 * pink5 - white * 0.0168980
-        val pink = pink0 + pink1 + pink2 + pink3 + pink4 + pink5 + white * 0.5362
+        val pink = pink0 + pink1 + pink2 + pink3 + pink4 + pink5 + white * (0.115926 + 0.5362)
         return pink * 0.11
     }
 
@@ -124,18 +124,9 @@ internal class ColoredNoiseGenerator(
         return brown
     }
 
-    private fun blue(white: Double): Double {
-        val difference = white - previousWhite
-        previousWhite = white
-        return difference
-    }
+    private fun blue(white: Double): Double = blueFilter.process(white)
 
-    private fun violet(white: Double): Double {
-        val difference = white - 2.0 * previousWhite + previousDifference
-        previousDifference = previousWhite
-        previousWhite = white
-        return difference
-    }
+    private fun violet(white: Double): Double = violetFilter.process(white)
 }
 
 /** RBJ cookbook filters used only for the documented green and approximate grey profiles. */
@@ -205,5 +196,39 @@ private class Biquad(
             val a2 = (a + 1.0) - (a - 1.0) * c - beta
             return Biquad(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
         }
+    }
+}
+
+/** FIR approximation of a fractional difference: PSD slope is approximately +6*d dB/octave. */
+private class FractionalDifferentiator(
+    order: Double,
+    taps: Int,
+    private val gain: Double
+) {
+    private val coefficients = DoubleArray(taps)
+    private val history = DoubleArray(taps)
+    private var writeIndex = 0
+
+    init {
+        require(order in 0.0..1.0)
+        require(taps >= 2)
+        coefficients[0] = 1.0
+        for (index in 1 until taps) {
+            coefficients[index] = coefficients[index - 1] * (index - 1.0 - order) / index
+        }
+    }
+
+    fun process(input: Double): Double {
+        history[writeIndex] = input
+        var output = 0.0
+        var readIndex = writeIndex
+        for (coefficient in coefficients) {
+            output += coefficient * history[readIndex]
+            readIndex--
+            if (readIndex < 0) readIndex = history.lastIndex
+        }
+        writeIndex++
+        if (writeIndex == history.size) writeIndex = 0
+        return output * gain
     }
 }
