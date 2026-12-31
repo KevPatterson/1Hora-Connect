@@ -67,6 +67,8 @@
 - [x] Añadir compensación opcional de headroom al EQ local, persistente y con límites del efecto Android.
 - [x] Aclarar que los perfiles incluidos son curvas genéricas y no una calibración AutoEQ medida del AUT212.
 - [x] Añadir pruebas unitarias de formato de antigüedad, headroom y parsing de metadatos GATT.
+- [x] Permitir guardar hasta 20 presets EQ locales con nombre, aplicarlos y eliminarlos.
+- [x] Validar la compatibilidad de un preset por frecuencias centrales y cantidad de bandas antes de aplicarlo.
 - [ ] Verificar auditivamente el headroom y el efecto EQ en Galaxy S24 FE / One UI.
 
 ## Criterios de aceptación de batería y sesiones
