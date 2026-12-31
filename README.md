@@ -11,8 +11,8 @@ Aplicación Android complementaria para los auriculares 1Hora AUT212. Escrita en
 - Tendencia de autonomía por modo comparable, solo con sesiones completas; nunca se presenta como salud química de la batería (SOH).
 - Seguimiento opcional en segundo plano con foreground service de tipo `connectedDevice`, permiso `POST_NOTIFICATIONS` en Android 13+, notificación persistente con acción «Detener» y cumplimiento de Android 13–15.
 - Ecualizador local con `android.media.audiofx.Equalizer` sobre la sesión de audio del teléfono, etiquetado explícitamente como local y separado del DSP interno de los AUT212; estado honesto si el efecto no está disponible.
-- Sección **Mente / Mind Audio** con cinco objetivos (Concentración, TDAH · Estímulo experimental, Dormir, Relajarse y Meditar), selección de ruido blanco, rosa, marrón, azul, violeta, gris y verde, temporizador y servicio de reproducción `mediaPlayback`.
-- Generadores PCM locales con perfiles espectrales verificables por FFT. Las opciones de ruido no se presentan como tratamiento del TDAH ni del insomnio; se documentan los límites de la evidencia.
+- Sección **Mente / Mind Audio** con cinco objetivos (Concentración, Atención · TDAH, Dormir, Relajarse y Meditar), selección de ruido blanco, rosa, marrón, azul, violeta, gris y verde, preferencias de color separadas por objetivo, temporizador y servicio de reproducción `mediaPlayback` con desvanecimiento al final de sesiones de sueño.
+- Generadores PCM locales con perfiles espectrales verificables por FFT. Las opciones de ruido no se presentan como tratamiento del TDAH ni del insomnio; se documentan los límites de la evidencia. No se aplica modulación de 16 Hz al ruido generado.
 - Interfaz premium con cinco secciones (Dispositivo, Sonido, Mente, Historial y Sistema), tema claro/oscuro/automático persistente, animaciones sutiles respetando la escala de animación del sistema, estados vacíos, de error, de permiso y confirmaciones.
 - Pruebas unitarias JVM del parser HFP, la calculadora de autonomía, las reglas y el códec de sesiones, la tendencia por modo y las curvas del ecualizador.
 
@@ -66,7 +66,7 @@ Empiece por el [índice de documentación](docs/README.md). Documentos principal
 - [Implementación de batería](docs/BATTERY-IMPLEMENTATION.md)
 - [Autonomía y sesiones](docs/BATTERY-AUTONOMY.md)
 - [Motor de audio y ecualizador local](docs/AUDIO-ENGINE.md)
-- [Mind Audio: investigación, colores de ruido y DSP](docs/MIND-AUDIO-RESEARCH.md)
+- [Mind Audio: investigación, colores de ruido y DSP](docs/MIND-AUDIO-RESEARCH.md)\n- [Biblioteca de grabaciones reales y licencias](docs/MIND-AUDIO-ASSET-LIBRARY.md)
 - [Experiencia de producto](docs/PRODUCT-EXPERIENCE.md)
 - [Seguridad](docs/SECURITY.md)
 - [Pruebas](docs/TESTING.md)
