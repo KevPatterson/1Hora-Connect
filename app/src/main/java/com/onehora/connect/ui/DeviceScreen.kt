@@ -25,7 +25,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +48,7 @@ import com.onehora.connect.battery.BatterySession
 import com.onehora.connect.battery.EarbudMode
 import com.onehora.connect.battery.TrackingStatus
 import com.onehora.connect.bluetooth.Aut212Status
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -338,6 +341,18 @@ private fun DeviceHero(status: Aut212Status) {
 private fun BatteryCard(status: Aut212Status) {
     val palette = LocalOneHoraPalette.current
     val percent = status.batteryPercent?.coerceIn(0, 100)
+    val updatedAt = status.batteryUpdatedAtMillis
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(updatedAt) {
+        nowMillis = System.currentTimeMillis()
+        if (updatedAt != null) {
+            while (true) {
+                delay(30_000L)
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+    }
 
     PanelSurface {
         Row(
@@ -375,7 +390,7 @@ private fun BatteryCard(status: Aut212Status) {
                     }
                 }
                 Text(
-                    if (percent != null) "Nivel reportado por el perfil HFP"
+                    if (percent != null) "Último nivel reportado por el perfil HFP"
                     else "Esperando el primer informe de batería",
                     color = palette.textSecondary,
                     fontSize = 12.sp,
@@ -389,7 +404,7 @@ private fun BatteryCard(status: Aut212Status) {
                 horizontalAlignment = Alignment.Start
             ) {
                 StatusPill(
-                    label = if (percent != null) "LECTURA REAL" else "SIN LECTURA",
+                    label = if (percent != null) "VALOR HFP" else "SIN LECTURA",
                     color = if (percent != null) palette.positive else palette.warning
                 )
                 Text(
@@ -402,11 +417,12 @@ private fun BatteryCard(status: Aut212Status) {
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                status.batteryUpdatedAtMillis?.let { timestamp ->
+                updatedAt?.let { timestamp ->
                     Text(
-                        "Actualizado a las " + formatClock(timestamp),
+                        "Último informe: ${formatClock(timestamp)} · ${formatRelativeAge(timestamp, nowMillis)}",
                         color = palette.textTertiary,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
                     )
                 }
             }
