@@ -56,13 +56,16 @@ class MindAudioService : Service() {
         val activity = runCatching {
             MindActivity.valueOf(intent.getStringExtra(EXTRA_ACTIVITY) ?: MindActivity.DEEP_WORK.name)
         }.getOrDefault(MindActivity.DEEP_WORK)
+        val noiseColor = runCatching {
+            NoiseColor.valueOf(intent.getStringExtra(EXTRA_NOISE_COLOR) ?: NoiseColor.PINK.name)
+        }.getOrDefault(NoiseColor.PINK)
         val duration = intent.getIntExtra(EXTRA_DURATION, 25).coerceIn(0, 240)
         val intensity = intent.getFloatExtra(EXTRA_INTENSITY, 0.08f).coerceIn(0f, 0.18f)
         val volume = intent.getFloatExtra(EXTRA_VOLUME, 0.35f).coerceIn(0.05f, 0.7f)
 
         // Android exige promover el servicio inmediatamente al tipo mediaPlayback.
         startForeground(NOTIFICATION_ID, buildNotification("Preparando audio…"))
-        if (!engine.start(activity, duration, intensity, volume)) {
+        if (!engine.start(activity, noiseColor, duration, intensity, volume)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -78,7 +81,7 @@ class MindAudioService : Service() {
 
     private fun updateNotification() {
         val state = engine.state.value
-        val label = if (state.isPaused) "En pausa · ${state.activity.title}" else "Reproduciendo · ${state.activity.title}"
+        val label = if (state.isPaused) "En pausa · ${state.noiseColor.title}" else "Reproduciendo · ${state.noiseColor.title}"
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(label))
     }
 
@@ -142,14 +145,16 @@ class MindAudioService : Service() {
         private const val ACTION_RESUME = "com.onehora.connect.mind.RESUME"
         private const val ACTION_STOP = "com.onehora.connect.mind.STOP"
         private const val EXTRA_ACTIVITY = "activity"
+        private const val EXTRA_NOISE_COLOR = "noise_color"
         private const val EXTRA_DURATION = "duration"
         private const val EXTRA_INTENSITY = "intensity"
         private const val EXTRA_VOLUME = "volume"
 
-        fun start(context: Context, activity: MindActivity, duration: Int, intensity: Float, volume: Float) {
+        fun start(context: Context, activity: MindActivity, noiseColor: NoiseColor, duration: Int, intensity: Float, volume: Float) {
             val intent = Intent(context, MindAudioService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_ACTIVITY, activity.name)
+                .putExtra(EXTRA_NOISE_COLOR, noiseColor.name)
                 .putExtra(EXTRA_DURATION, duration)
                 .putExtra(EXTRA_INTENSITY, intensity)
                 .putExtra(EXTRA_VOLUME, volume)
