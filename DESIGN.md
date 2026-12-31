@@ -154,8 +154,9 @@ El movimiento debe hacer visible el producto y reforzar la comprensión.
 - Cada uno utiliza trayectoria, escala y rotación propias.
 - La entrada tiene un pequeño desfase para que se perciban como dos objetos distintos.
 - La secuencia termina en reposo; no mantiene flotación o parallax infinitos.
-- La duración actual del arte es de aproximadamente 1,56 s.
+- La duración actual del arte es de aproximadamente 1,65 s.
 - El resto de la pantalla y sus acciones permanecen utilizables durante la animación.
+- La secuencia se reproduce una vez por entrada a la pantalla y no se reinicia en cambios de configuración.
 - Con Reduce Motion o Animator duration scale igual a cero, el hero aparece directamente en su posición final.
 
 ### Resto de la interfaz
@@ -187,7 +188,7 @@ Material 3 gobierna estructura, navegación, controles y comportamiento. El mund
 - Mantener servicios activos solo por solicitud explícita.
 - Verificar en emulador y teléfono real; Preview no demuestra rendimiento.
 
-**Nota de implementación del arte actual:** el recurso aut212_product.png es una fotografía de producto de 720×720 que contiene también el estuche. El Canvas recorta dos ventanas de origen y usa trazados Path para limitar las regiones dibujadas a las siluetas de los auriculares. Es un recorte por máscara de dibujo, no dos fotografías alfa independientes. Debe inspeccionarse el contorno en un render real; si se detecta halo, borde blanco, fragmento de caja o deformación, se reemplazará por dos cut-outs alfa derivados de la fotografía original.
+**Nota de implementación del arte actual:** el recurso `aut212_product.png` (720×720) es la fotografía original del producto y se conserva como fuente. Para el hero se generaron dos recortes PNG con transparencia real (`aut212_left_earbud.png` y `aut212_right_earbud.png`) a partir de esa fotografía, separando los dos auriculares y excluyendo el estuche. El código dibuja estos PNG directamente (sin máscaras geométricas de Path) y conserva proporción, píxeles y antialiasado originales. La validación final de contorno debe hacerse en un render real sobre fondos oscuro, gris, blanco y el hero definitivo; si se detecta halo o fragmento residual, el recorte debe refinarse.
 
 ## 12. Uso de las dos skills
 
