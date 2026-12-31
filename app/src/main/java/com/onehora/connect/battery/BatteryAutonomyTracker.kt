@@ -134,6 +134,15 @@ class BatteryAutonomyTracker(context: Context) {
         prefs.edit().putString(KEY_SAMPLES, json.toString()).apply()
     }
 
+    /**
+     * Rompe la ventana de estimación cuando se pierde la conexión. El historial de sesiones
+     * permanece intacto, pero no calculamos una tasa de descarga atravesando horas sin HFP.
+     */
+    @Synchronized
+    fun clearObservationWindow() {
+        prefs.edit().remove(KEY_SAMPLES).apply()
+    }
+
     @Synchronized
     fun estimate(nowMillis: Long): AutonomyEstimate =
         BatteryAutonomyCalculator.estimate(readSamples(), nowMillis)
