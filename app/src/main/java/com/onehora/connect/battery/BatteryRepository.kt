@@ -34,6 +34,7 @@ class BatteryRepository private constructor(context: Context) {
         ledger.recoverActiveSessions(now)
         // No extrapolar una descarga a través del intervalo en que el proceso no observó HFP.
         tracker.startNewObservationWindow(now)
+        _estimation.value = tracker.estimate(now)
     }
 
     @Synchronized
