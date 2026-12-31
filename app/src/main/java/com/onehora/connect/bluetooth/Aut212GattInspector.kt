@@ -7,6 +7,10 @@ import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -190,6 +194,16 @@ class Aut212GattInspector(context: Context) {
             }
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        ContextCompat.checkSelfPermission(
+                            appContext,
+                            Manifest.permission.BLUETOOTH_CONNECT
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        fail(runId, "El permiso Dispositivos cercanos dejó de estar disponible durante el diagnóstico.")
+                        return
+                    }
                     mutableState.value = mutableState.value.copy(
                         phase = GattInspectionPhase.DISCOVERING,
                         message = "Conectado. Enumerando servicios y características GATT…"
@@ -205,8 +219,19 @@ class Aut212GattInspector(context: Context) {
             }
         }
 
+        @SuppressLint("MissingPermission")
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             if (!isCurrent(runId) || mutableState.value.phase != GattInspectionPhase.DISCOVERING) return
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                ContextCompat.checkSelfPermission(
+                    appContext,
+                    Manifest.permission.BLUETOOTH_CONNECT
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                fail(runId, "El permiso Dispositivos cercanos fue revocado antes de enumerar los servicios.")
+                return
+            }
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 fail(runId, "El descubrimiento GATT terminó con estado 0x${status.toString(16).uppercase()}.")
                 return
@@ -280,6 +305,7 @@ class Aut212GattInspector(context: Context) {
             if (candidates.isNotEmpty()) readNextBatteryCandidate(runId, gatt)
         }
 
+        @Suppress("DEPRECATION")
         @Deprecated("Android 13+ provides the value in the callback")
         override fun onCharacteristicRead(
             gatt: BluetoothGatt,
