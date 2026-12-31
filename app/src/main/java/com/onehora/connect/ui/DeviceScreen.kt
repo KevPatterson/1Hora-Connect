@@ -390,8 +390,11 @@ private fun BatteryCard(status: Aut212Status) {
                     }
                 }
                 Text(
-                    if (percent != null) "Último nivel reportado por el perfil HFP"
-                    else "Esperando el primer informe de batería",
+                    when {
+                        percent != null -> "Último nivel reportado por el perfil HFP"
+                        status.isConnected -> "Monitor activo, esperando informe de batería"
+                        else -> "Esperando el primer informe de batería"
+                    },
                     color = palette.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -404,14 +407,18 @@ private fun BatteryCard(status: Aut212Status) {
                 horizontalAlignment = Alignment.Start
             ) {
                 StatusPill(
-                    label = if (percent != null) "VALOR HFP" else "SIN LECTURA",
+                    label = when {
+                        percent != null -> "VALOR HFP"
+                        status.isConnected -> "ESPERANDO HFP"
+                        else -> "SIN LECTURA"
+                    },
                     color = if (percent != null) palette.positive else palette.warning
                 )
                 Text(
-                    if (percent != null) {
-                        "El nivel recibido corresponde al indicador disponible del dispositivo. HFP no identifica el auricular izquierdo o derecho."
-                    } else {
-                        "Conecta los AUT212 y espera a que Android reciba un informe HFP."
+                    when {
+                        percent != null -> "El nivel recibido corresponde al indicador disponible del dispositivo. HFP no identifica el auricular izquierdo o derecho."
+                        status.isConnected -> "La monitorización está activa. La lectura aparece automáticamente cuando los AUT212 envían el informe HFP de batería; puede tardar o llegar cuando cambie el nivel."
+                        else -> "Conecta los AUT212 y espera a que Android reciba un informe HFP."
                     },
                     color = palette.textSecondary,
                     fontSize = 12.sp,
