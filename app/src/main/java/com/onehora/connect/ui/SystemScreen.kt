@@ -199,7 +199,7 @@ internal fun SystemScreen(
             SectionEyebrow("PRIVACIDAD")
             Text("Datos solo locales", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Text(
-                "No se guardan direcciones MAC ni identificadores del dispositivo. Las sesiones contienen modo, horas, porcentaje y motivos de interrupción. La app no declara permiso de Internet, no usa BLE y no envía datos a ningún servidor.",
+                "No se guardan direcciones MAC ni identificadores del dispositivo. Las sesiones contienen modo, horas, porcentaje y motivos de interrupción. La app no declara permiso de Internet ni escanea dispositivos BLE. El inspector GATT solo abre una conexión temporal al AUT212 ya identificado por HFP cuando el usuario lo solicita; no escribe ni envía comandos al auricular.",
                 color = palette.textSecondary,
                 fontSize = 11.sp,
                 lineHeight = 17.sp
