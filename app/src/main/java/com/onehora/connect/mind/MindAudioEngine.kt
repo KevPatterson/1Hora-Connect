@@ -236,13 +236,7 @@ class MindAudioEngine private constructor(context: Context) {
                     if (!paused && rendering) {
                         val left = ((mutableState.value.remainingMillis ?: 0L) - 1_000L).coerceAtLeast(0L)
                         mutableState.value = mutableState.value.copy(remainingMillis = left)
-                        sleepFadeMultiplier = if (
-                            activity.mode == MindMode.SLEEP && left <= SLEEP_FADE_OUT_MS
-                        ) {
-                            (left.toFloat() / SLEEP_FADE_OUT_MS).coerceIn(0f, 1f)
-                        } else {
-                            1f
-                        }
+                        sleepFadeMultiplier = SleepFadeEnvelope.multiplier(activity.mode, left, SLEEP_FADE_OUT_MS)
                         updateOutputGain()
                         if (left == 0L) stop()
                     }
