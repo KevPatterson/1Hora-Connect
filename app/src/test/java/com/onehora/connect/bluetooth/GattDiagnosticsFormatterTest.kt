@@ -43,5 +43,6 @@ class GattDiagnosticsFormatterTest {
         assertEquals(0, GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf(0)))
         assertNull(GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf(0xFF.toByte())))
         assertNull(GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf()))
+        assertNull(GattDiagnosticsFormatter.parseBatteryLevel(byteArrayOf(80, 0)))
     }
 }
