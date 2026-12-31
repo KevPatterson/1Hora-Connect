@@ -189,7 +189,7 @@ internal fun SoundScreen(
                 }
                 if (state.headroomEnabled && state.headroomReductionMb > 0) {
                     Text(
-                        "Atenuación preventiva aplicada: −${String.format(java.util.Locale.getDefault(), "%.1f", state.headroomReductionMb / 1000.0)} dB",
+                        "Atenuación preventiva aplicada: ${formatDecibels(-state.headroomReductionMb)}",
                         color = palette.accentStrong,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -348,7 +348,7 @@ private fun BandSlider(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(formatBandHz(band.centerHz), color = palette.textSecondary, fontSize = 11.sp)
-            Text(formatMb(local.toInt()), color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(formatDecibels(local.toInt()), color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         Slider(
             value = local.coerceIn(low.toFloat(), high.toFloat()),
@@ -404,5 +404,5 @@ private fun profileLabel(profile: EqProfile): String = when (profile) {
     EqProfile.MANUAL -> "Manual"
 }
 
-private fun formatMb(levelMb: Int): String =
-    if (levelMb > 0) "+$levelMb mB" else "$levelMb mB"
+private fun formatDecibels(levelMb: Int): String =
+    String.format(java.util.Locale.getDefault(), "%+.1f dB", levelMb / 100.0)
